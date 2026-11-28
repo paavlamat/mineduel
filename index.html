@@ -2395,9 +2395,19 @@ function infiniteStartIsPlayable(board, startR, startC, R){
         nb.mines.add(nr + ',' + nc);
         nb.adj[nr][nc] = -1;
         nb.mineCount++;
-      } else {
-        nb.adj[nr][nc] = board.adj[r][c];
       }
+    }
+  }
+  for (let nr = 0; nr < nrows; nr++){
+    for (let nc = 0; nc < ncols; nc++){
+      if (nb.adj[nr][nc] === -1) continue;
+      let count = 0;
+      const localNeighbors = nb.neighbors(nr, nc, nrows, ncols);
+      for (let k = 0; k < localNeighbors.length; k++){
+        const [ar, ac] = localNeighbors[k];
+        if (nb.adj[ar][ac] === -1) count++;
+      }
+      nb.adj[nr][nc] = count;
     }
   }
   nb.safeCount = nrows * ncols - nb.mineCount;

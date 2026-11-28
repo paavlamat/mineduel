@@ -373,7 +373,6 @@
   .stun.ice .stun-sub{color:#a5e8ff}
   @keyframes stunpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.85}}
 
-  /* Opponent status pill — top RIGHT (zoom badge lives on the LEFT). */
   .oppstun{
     position:absolute;top:12px;right:12px;display:none;
     padding:10px 18px;border-radius:99px;
@@ -1096,11 +1095,9 @@
     grid-template-columns:repeat(auto-fill, minmax(288px, 1fr));
     gap:clamp(10px,1.5vh,16px);
   }
-  /* Wider cards for TILES so multi-player team names fit. */
   .lb-overview-body.wide .lb-ov-grid{
     grid-template-columns:repeat(auto-fill, minmax(430px, 1fr));
   }
-  /* TIME stays at exactly 3 cards per row. */
   .lb-overview-body.time-view .lb-ov-grid{
     grid-template-columns:repeat(3, minmax(0, 1fr));
   }
@@ -1299,8 +1296,8 @@
   .review-label.me{color:#4dd8ff;border:1px solid rgba(77,216,255,.45)}
   .review-label.them{color:#ff3d81;border:1px solid rgba(255,61,129,.45)}
   .mapreview-foot{flex:none;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .mapreview-foot button{flex: 0 0 auto;white-space: nowrap;min-width: 176px;}
 
-  /* Zoom badge — top LEFT. */
   .zoom-badge{
     position:absolute;top:8px;left:8px;
     padding:4px 10px;border-radius:99px;
@@ -1374,7 +1371,6 @@
     .lb-overview-body.time-view .lb-ov-grid{grid-template-columns:1fr}
 }
 
-  /* Block Chrome's long-press text selection / Google Lens popup on game UI. */
   .stun, .oppstun, .zoom-badge, .review-label, #lbTip,
   .pkeys, .pname, .plabel, .pval, #statusbar,
   .stun .stun-timer, .stun .stun-title, .stun .stun-sub, .stun .stun-emoji,
@@ -2379,9 +2375,6 @@ function infiniteStartIsPlayable(board, startR, startC, R){
   const nb = {
     style: board.style, cols: ncols, rows: nrows,
     mines: new Set(), adj: [],
-    /* Wrapped neighbor fn: call the PARENT neighbor logic with parent
-       coordinates so hex parity is computed from the true row index,
-       then translate the results back into sub-board space. */
     neighbors: function(r, c, rows, cols){
       const pn = parentNeighbors(r + r0, c + c0, parentRows, parentCols);
       const out = [];
@@ -3066,7 +3059,6 @@ function growInfiniteBoardIfNeeded(now){
   if (!isInfiniteSize(G.config.size)) return;
   if (G.state !== 'playing') return;
   if (!G.viewMe || !G.board || !G.myBoard || !G.me) return;
-  /* In co-op, only the host drives growth so both players stay in sync. */
   if (G.config.mode === 'coop' && G.role === 'guest') return;
   if (now - lastGrowthCheck < 250) return;
   lastGrowthCheck = now;
@@ -3144,8 +3136,6 @@ function getHintMoves(board, snap){
     for (let c = 0; c < cols; c++){
       const i = r * cols + c;
       if (snap.revealed[r][c]){
-        /* A revealed MINE is a *known* mine — treat it exactly like a flag so
-           the solver always reasons with the information the player really has. */
         state[i] = board.mines.has(r + ',' + c) ? 2 : 1;
       } else if (snap.flagged[r][c] && board.mines.has(r + ',' + c)){
         state[i] = 2;
@@ -3438,9 +3428,6 @@ function mergeHintStates(a, b){
   return { reveal: reveal, flag: flag, wrong: wrong, supports: supports };
 }
 
-/* Removes any hint marker that points at a tile the player can already see.
-   Belt-and-braces: hints are recomputed from the final review state anyway,
-   but this guarantees "SHOW SOLUTION" never highlights uncovered tiles. */
 function filterHintsAgainstState(hs, state){
   if (!hs || !state) return hs;
   const keep = (set, out) => {
@@ -4057,8 +4044,6 @@ async function applyLinkedName(hostName, hostKey){
   return { name: displayName, oldName };
 }
 
-/* Parallelised removal — everything fires off at once so the process
-   feels much faster. Chunks of 8 remain to stay under the batch limit. */
 async function removeLeaderboardEntries(nameKey){
   if (!db || !nameKey) return;
   const CHUNK = 8;
@@ -4215,7 +4200,6 @@ function renderLeaderboardHTML(){
     : '';
   let cfgNameCls = '';
   if (isInf) cfgNameCls = ' inf';
-  /* Rules text is no longer appended here so the mode name stays clean. */
   const cfgName = escapeHtml(modeName) +
                   ' · ' + escapeHtml(styleName) + ' · ' +
                   (isInf
@@ -4366,9 +4350,6 @@ async function fetchOverviewData(cat, mode){
 function renderOverviewData(cat, data){
   const body = overlay.querySelector('#lbOvBody');
   if (!body) return;
-  /* TILES entries can be co-op teams — give them wider cards so
-     the multi-player names have room to breathe.
-     TIME stays at exactly 3 cards per row. */
   body.classList.toggle('wide', cat === 'tiles');
   body.classList.toggle('time-view', cat === 'time');
   const grouped = new Map();
@@ -4398,7 +4379,6 @@ function renderOverviewData(cat, data){
     if (!item.entries.length){
       html += '<div class="lb-ov-empty">— no scores yet —</div>';
     } else {
-      /* Up to 10 rows per card. */
       const N = Math.min(item.entries.length, 10);
       for (let i = 0; i < N; i++){
         const e = item.entries[i];
@@ -5590,8 +5570,6 @@ const STUN_HTML =
     '<div class="stun-sub" data-stunsub>BOMB TRIGGERED</div>' +
   '</div>';
 
-/* Bomb  → "STUNNED"  (red)
-   Flag  → "FROZEN"   (ice)          */
 function setStunFace(el, reason){
   if (!el) return;
   const ice = (reason === 'flag');
@@ -6845,11 +6823,6 @@ function findSafeSwapTargetExcluding(board, boardState, r, c, excludeSet){
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-/* First dig guarantee.
-   - Co-op: global one-shot only — the first ever click gets it.
-   - Solo / Duel: per-player first click gets it.
-   - Territory: never — the starting safe zone already protects the
-     initial reveal, and clicks outside it should behave normally. */
 function ensureFirstDigSafe(board, boardState, playerState, r, c, syncNetwork){
   if (G.config.mode === 'territory') return false;
   if (!playerState || playerState.digged) return false;
@@ -6939,10 +6912,9 @@ async function localDig(){
   const r = G.me.cursor.r, c = G.me.cursor.c;
   const mode = G.config.mode;
   if (G.myBoard.flagged[r][c]){
-    if (SETTINGS.leftClickRemoveFlag) localFlag();
+    if (SETTINGS.leftClickRemoveFlag) removeFlagLeftClick(r, c);
     return;
   }
-  if (G.myBoard.flagged[r][c]) return;
   if (mode === 'territory' && !canTouchTerritory(G.myBoard, G.board, r, c, G.myOwner)) return;
   if (G.boardPending){
     digBusy = true;
@@ -6982,6 +6954,7 @@ function doLocalDig(r, c){
   const insta = !!G.config.insta;
   const isInf = isInfiniteSize(G.config.size);
   G.cameraUnlocked = true;
+  G.firstSafeDone = true;
   if (G.myBoard && G.myBoard.flagged[r][c]) return;
   if (mode === 'coop' || mode === 'territory'){
     if (G.role === 'host') hostApplyDig(r, c, G.myOwner);
@@ -7254,9 +7227,36 @@ function endTerritoryScreen(land1, land2, real1, real2){
   endGame(result, icon, title, sub, elapsed, cards, { skipRecord: true });
 }
 
+function removeFlagLeftClick(r, c){
+  const bs = G.myBoard;
+  if (!bs || !bs.flagged[r][c] || bs.revealed[r][c]) return;
+  const mode = G.config.mode;
+  const insta = !!G.config.insta;
+  if (mode === 'territory'){
+    const flagOwner = bs.owner ? bs.owner[r][c] : 0;
+    const isEnemy = !!(flagOwner && flagOwner !== G.myOwner);
+    const isFake = !!(bs.fakeFlag && bs.fakeFlag[r][c]);
+    if (isEnemy && (!insta || !isFake)){ SFX.denied(); return; }
+    if (G.role !== 'guest'){ hostApplyTerritoryFlag(r, c, G.myOwner); }
+    else { SFX.unflag(); send({ t:'flag', r, c }); }
+    return;
+  }
+  if (mode === 'coop'){
+    if (G.role !== 'guest'){ hostApplyFlag(r, c); return; }
+    SFX.unflag();
+    send({ t:'flag', r, c });
+    return;
+  }
+  bs.flagged[r][c] = false;
+  bs.flagCount = Math.max(0, bs.flagCount - 1);
+  SFX.unflag();
+  if (mode === 'duel') send({ t:'flag', r, c, on: 0 });
+}
+
 function localFlag(){
   if (!canAct()) return;
   G.cameraUnlocked = true;
+  if (!G.firstSafeDone){ SFX.denied(); return; }
   const r = G.me.cursor.r, c = G.me.cursor.c;
   const bs = G.myBoard;
   if (bs.revealed[r][c]) return;
@@ -7460,12 +7460,11 @@ function showUnlockPopup(byOwner){
 function hostApplyDig(r, c, owner){
   if (G.state !== 'playing') return;
   G.cameraUnlocked = true;
+  G.firstSafeDone = true;
   const bs = G.myBoard;
   const isMyDig = (owner === G.myOwner);
   const who = isMyDig ? G.me : G.them;
   if (bs.flagged[r][c]) return;
-  /* Territory has a starting safe zone so it doesn't need a first-click
-     guarantee (ensureFirstDigSafe returns false for territory anyway). */
   if (G.config.mode !== 'territory' && who && ensureFirstDigSafe(G.board, bs, who, r, c, true)){}
   const preSnap = snapshotBoardState(bs);
   const res = applyReveal(bs, G.board, r, c, owner);
@@ -7746,6 +7745,9 @@ function handleMessage(msg){
     case 'layout': {
       if (G.config.mode !== 'duel') break;
       if (!G.theirBoardLayout) break;
+      if (msg.clickR !== undefined && msg.clickC !== undefined){
+        G.theirOpening = { r: msg.clickR, c: msg.clickC };
+      }
 
       const d = dimsFor(G.config);
       const isInf = isInfiniteSize(G.config.size);
@@ -8518,7 +8520,6 @@ function renderMenu(err){
         cancel: 'CANCEL'
       });
       if (!ok) return;
-      /* Show a loading screen while the removal runs, then jump to name entry. */
       showOverlay(
         '<div class="ovbox menu-pop">' +
           '<div class="big">🗑️</div>' +
@@ -9037,6 +9038,7 @@ function startMatch(seed, role, seedGuest){
   G.deathTile = null; G.theirDeathTile = null;
   G.territoryUnlocked = false; G.reviewViews = [];
   G.boardOpening = null;
+  G.theirOpening = null;
   G.rematchMe = false; G.rematchThem = false; G.rematchLock = false;
   G.seedAcked = false; G.seedPayload = null;
   if (G.seedRetryTimer){ clearInterval(G.seedRetryTimer); G.seedRetryTimer = null; }
@@ -9168,7 +9170,6 @@ function countdown(done){
                  : (cfg.size === 'medium') ? 'yellow'
                  : (cfg.size === 'large') ? 'red' : '';
   const showRulesBox = (cfg.mode === 'duel' || cfg.mode === 'territory');
-  /* Rules box: Standard (instant death) = red, Gamemode (stun) = green. */
   const rulesBoxHtml = showRulesBox
     ? ('<div class="cd-rule"><span>RULES</span><b class="' + (cfg.insta ? 'red' : 'green') + '">' +
         (cfg.insta ? 'STANDARD' : 'GAMEMODE') + '</b></div>')
@@ -9251,11 +9252,6 @@ function buildFullRevealState(baseState, board){
   return s;
 }
 
-/* End-of-game review state.
-   Safe tiles the player turned over are always shown.
-   A mine is only shown if the player actually clicked it (i.e. it is one
-   of the death tiles). Mines uncovered by the end-of-game reveal animation
-   are left hidden, so the review never paints bombs the player never hit. */
 function buildEndReviewState(baseState, board, deathTiles){
   const list = deathTiles == null ? []
              : (Array.isArray(deathTiles) ? deathTiles : [deathTiles]);
@@ -9389,14 +9385,21 @@ function showMapReview(){
   let smallWorld;
   if (isInf){
     const bounds = revealedBoundsOf(G.myBoard);
-    let centerR = G.board.rows >> 1, centerC = G.board.cols >> 1;
+    let centerR, centerC;
     if (G.deathTile){
       centerR = G.deathTile.r; centerC = G.deathTile.c;
+    } else if (isDuel){
+      centerR = (typeof G.myStartR === 'number' && G.myStartR >= 0)
+        ? G.myStartR : (G.board.rows >> 1);
+      centerC = (typeof G.myStartC === 'number' && G.myStartC >= 0)
+        ? G.myStartC : (G.board.cols >> 1);
     } else if (sharedBoard && G.theirDeathTile){
       centerR = G.theirDeathTile.r; centerC = G.theirDeathTile.c;
     } else if (bounds){
       centerR = Math.round((bounds.r0 + bounds.r1) / 2);
       centerC = Math.round((bounds.c0 + bounds.c1) / 2);
+    } else {
+      centerR = G.board.rows >> 1; centerC = G.board.cols >> 1;
     }
     const clip = clipInfiniteReview(G.board, G.myBoard, centerR, centerC, INFINITE_REVEAL_RADIUS);
     const toLocal = (t) => t ? { r: t.r - clip.offsetR, c: t.c - clip.offsetC } : null;
@@ -9455,20 +9458,56 @@ function showMapReview(){
     return fullDerived;
   };
 
-  let themEnd, themFull, themSolution, themSolutionFull;
+  let themWorld = null;
+  let themFullWorld = null;
+  let hasThemFullWorld = false;
+  let themDerived = null;
+  let themFullDerived = null;
 
   if (isDuel){
     const themLayout = G.theirBoardLayout || G.board;
     const themState = G.theirBoard || makeBoardState(themLayout.rows, themLayout.cols);
     const themDeaths = G.theirDeathTile ? [G.theirDeathTile] : [];
 
-    themEnd  = buildEndReviewState(themState, themLayout, themDeaths);
-    themFull = buildFullRevealState(themState, themLayout);
-    themSolution = G.theirDeathTile
-      ? hideCellInState(themEnd, G.theirDeathTile.r, G.theirDeathTile.c) : themEnd;
-    themSolutionFull = G.theirDeathTile
-      ? hideCellInState(themFull, G.theirDeathTile.r, G.theirDeathTile.c) : themFull;
+    if (isInf){
+      const startPt = (G.theirOpening && typeof G.theirOpening.r === 'number')
+        ? { r: G.theirOpening.r, c: G.theirOpening.c }
+        : (typeof G.theirStartR === 'number' && G.theirStartR >= 0)
+          ? { r: G.theirStartR, c: G.theirStartC }
+          : { r: themLayout.rows >> 1, c: themLayout.cols >> 1 };
+      const center = G.theirDeathTile
+        ? { r: G.theirDeathTile.r, c: G.theirDeathTile.c }
+        : startPt;
+      const cs = clipInfiniteReview(themLayout, themState, center.r, center.c, INFINITE_REVEAL_RADIUS);
+      const sDeaths = [];
+      for (const d of themDeaths){
+        sDeaths.push({ r: d.r - cs.offsetR, c: d.c - cs.offsetC });
+      }
+      themWorld = { layout: cs.board, state: cs.state, deaths: sDeaths, death: sDeaths[0] || null };
+
+      const tb = revealedBoundsOf(themState);
+      if (tb){
+        const cf = clipInfiniteRegion(themLayout, themState,
+          tb.r0 - 4, tb.r1 + 4, tb.c0 - 4, tb.c1 + 4);
+        if (cf.board.rows > themWorld.layout.rows ||
+            cf.board.cols > themWorld.layout.cols){
+          const fDeaths = [];
+          for (const d of themDeaths){
+            fDeaths.push({ r: d.r - cf.offsetR, c: d.c - cf.offsetC });
+          }
+          themFullWorld = { layout: cf.board, state: cf.state, deaths: fDeaths, death: fDeaths[0] || null };
+          hasThemFullWorld = true;
+        }
+      }
+    } else {
+      themWorld = { layout: themLayout, state: themState, deaths: themDeaths, death: themDeaths[0] || null };
+    }
+    themDerived = deriveWorld(themWorld);
   }
+  const getThemFullDerived = () => {
+    if (!themFullDerived && themFullWorld) themFullDerived = deriveWorld(themFullWorld);
+    return themFullDerived;
+  };
 
   if (!isInf){
 
@@ -9476,16 +9515,22 @@ function showMapReview(){
       G.lossHintMe   = computeHintForBoard(smallWorld.layout, smallDerived.sol, G.myOwner,    G.territoryUnlocked);
       G.lossHintThem = computeHintForBoard(smallWorld.layout, smallDerived.sol, G.theirOwner, G.territoryUnlocked);
     } else if (isDuel){
-      G.lossHintMe   = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
-      G.lossHintThem = computeHintForBoard(theirLayout, themSolution, null, false);
+      G.lossHintMe = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
+      G.lossHintThem = computeHintForBoard(themWorld.layout, themDerived.sol, null, false);
     } else {
-      G.lossHintMe   = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
+      G.lossHintMe = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
+    }
+  } else if (isDuel){
+    G.lossHintMe = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
+    if (themDerived){
+      G.lossHintThem = computeHintForBoard(themWorld.layout, themDerived.sol, null, false);
     }
   }
 
-  const hasHints = !isInf && !!(G.lossHintMe || G.lossHintThem);
+  const hasHints = !!(G.lossHintMe || G.lossHintThem);
   const hintBtnHtml = hasHints ? '<button id="btnShowHints">💡 SHOW SOLUTION</button>' : '';
-  const fullMapBtnHtml = (isInf && hasFullWorld) ? '<button id="btnFullMap">🗺️ FULL MAP</button>' : '';
+  const hasAnyFullWorld = hasFullWorld || (isDuel && hasThemFullWorld);
+  const fullMapBtnHtml = (isInf && hasAnyFullWorld) ? '<button id="btnFullMap">🗺️ FULL MAP</button>' : '';
   const duelMapBtnHtml = isDuel ? '<button id="btnToggleDuelMap">👁 OPPONENT MAP</button>' : '';
   const cells =
     '<div class="review-cell">' +
@@ -9548,34 +9593,42 @@ function showMapReview(){
     const t = now + 60000;
     const useFullMap = isInf && showingFullMap && hasFullWorld;
     const meWorld = useFullMap ? fullWorld : smallWorld;
-    const meDer   = useFullMap ? getFullDerived() : smallDerived;
+    const meDer = useFullMap ? getFullDerived() : smallDerived;
     const meState = showingFull
       ? (showingHints ? meDer.solFull : meDer.full)
-      : (showingHints ? meDer.sol     : meDer.end);
-    const themState = showingFull
-      ? (showingHints ? themSolutionFull : themFull)
-      : (showingHints ? themSolution     : themEnd);
+      : (showingHints ? meDer.sol : meDer.end);
     const meHighlights = [];
     for (const d of (meWorld.deaths || [])){
       meHighlights.push({ r: d.r, c: d.c, color: '#ffe066' });
     }
-    const themHighlights = G.theirDeathTile
-      ? [{ r: G.theirDeathTile.r, c: G.theirDeathTile.c, color: '#ffe066' }]
-      : [];
-    let meHints   = (showingHints && G.lossHintMe && !useFullMap) ? hintRenderState(G.lossHintMe) : null;
-    let themHints = (showingHints && G.lossHintThem) ? hintRenderState(G.lossHintThem) : null;
-    meHints   = filterHintsAgainstState(meHints, meState);
-    themHints = filterHintsAgainstState(themHints, themState);
+    let meHints = (showingHints && G.lossHintMe && !useFullMap) ? hintRenderState(G.lossHintMe) : null;
+    meHints = filterHintsAgainstState(meHints, meState);
+
     if (views[0]){
-      if (isDuel && showingOpponentMap){
+      if (isDuel && showingOpponentMap && themDerived){
+        const themUseFull = isInf && showingFullMap && hasThemFullWorld;
+        const themW = themUseFull ? themFullWorld : themWorld;
+        const themDer = themUseFull ? getThemFullDerived() : themDerived;
+        const themState = showingFull
+          ? (showingHints ? themDer.solFull : themDer.full)
+          : (showingHints ? themDer.sol : themDer.end);
+        const themHighlights = [];
+        for (const d of (themW.deaths || [])){
+          themHighlights.push({ r: d.r, c: d.c, color: '#ffe066' });
+        }
+        let themHints = (showingHints && G.lossHintThem && !themUseFull)
+          ? hintRenderState(G.lossHintThem) : null;
+        themHints = filterHintsAgainstState(themHints, themState);
         views[0].render(t, {
-          board: theirLayout,
+          board: themW.layout,
           boardState: themState,
           cursors: [],
           highlights: showingHints ? [] : themHighlights,
           hints: themHints
         });
       } else {
+        const themHints = (showingHints && G.lossHintThem && !useFullMap)
+          ? hintRenderState(G.lossHintThem) : null;
         const combinedHints = isTerr ? mergeHintStates(meHints, themHints) : meHints;
         views[0].render(t, {
           board: meWorld.layout,
@@ -9603,19 +9656,37 @@ function showMapReview(){
       hintBtn.classList.toggle('primary', showingHints);
     };
   }
+  const applyReviewConfig = () => {
+    let w = smallWorld;
+    if (isDuel && showingOpponentMap){
+      w = (isInf && showingFullMap && hasThemFullWorld) ? themFullWorld : themWorld;
+    } else {
+      w = (isInf && showingFullMap && hasFullWorld) ? fullWorld : smallWorld;
+    }
+    const cfg = reviewConfigFor(w.layout);
+    for (const v of views){
+      v._reviewCfg = cfg;
+      v.setConfig(cfg);
+    }
+  };
+  const setHintBtnVisible = () => {
+    if (!hintBtn) return;
+    hintBtn.style.display = showingFullMap ? 'none' : '';
+    if (showingFullMap){
+      showingHints = false;
+      hintBtn.textContent = '💡 SHOW SOLUTION';
+      hintBtn.classList.remove('primary');
+    }
+  };
   const fullMapBtn = modal.querySelector('#btnFullMap');
   if (fullMapBtn){
     fullMapBtn.onclick = () => {
       showingFullMap = !showingFullMap;
       fullMapBtn.textContent = showingFullMap ? '🔍 ZOOM IN' : '🗺️ FULL MAP';
       fullMapBtn.classList.toggle('primary', showingFullMap);
-      if (showingFullMap) getFullDerived();
-      const w = (showingFullMap && hasFullWorld) ? fullWorld : smallWorld;
-      const cfg = reviewConfigFor(w.layout);
-      for (const v of views){
-        v._reviewCfg = cfg;
-        v.setConfig(cfg);
-      }
+      if (showingFullMap){ getFullDerived(); getThemFullDerived(); }
+      setHintBtnVisible();
+      applyReviewConfig();
     };
   }
   const duelMapBtn = modal.querySelector('#btnToggleDuelMap');
@@ -9625,6 +9696,7 @@ function showMapReview(){
       duelMapBtn.textContent = showingOpponentMap ? '👁 MY MAP' : '👁 OPPONENT MAP';
       duelMapBtn.classList.toggle('primary', showingOpponentMap);
       updateLabel();
+      applyReviewConfig();
     };
   }
   const closeReview = () => {

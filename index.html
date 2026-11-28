@@ -9778,7 +9778,9 @@ function endGame(result, icon, title, sub, elapsed, cards, opts){
   G.rematchMe = false;
   G.rematchThem = false;
   G.rematchLock = false;
-  const shouldRecord = !opts.skipRecord && G.config && elapsed > 0 && (result === 'win' || isInf);
+  const isInfiniteDuelMatch = isInf && G.config && G.config.mode === 'duel';
+  const shouldRecord = !opts.skipRecord && G.config && elapsed > 0 &&
+  (result === 'win' || (isInf && !isInfiniteDuelMatch));
   if (shouldRecord){
     const mode = G.config.mode;
     const isTeam = (mode === 'coop' || mode === 'territory');

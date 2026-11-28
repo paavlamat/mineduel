@@ -6971,6 +6971,7 @@ function doLocalDig(r, c){
     const res = applyReveal(bs, G.board, r, c, 0);
     if (!res) return;
     if (res.type === 'mine'){
+      G.endTime = performance.now();
       G.me.hits++; G.deathTile = { r, c };
       G.lossHintMe = computeHintForBoard(G.board, preSnap, null, false, r, c);
       send({ t:'hit', r, c });
@@ -7024,6 +7025,7 @@ function afterRevealFeedback(res){
 }
 function handleLoss(r, c, view, bs, board){
   if (G.lossPending) return;
+  G.endTime = performance.now();
   G.lossPending = true; G.me.done = true;
   G.deathTile = { r, c };
   if (view){
@@ -7043,6 +7045,7 @@ function handleLoss(r, c, view, bs, board){
 function handleCoopLoss(r, c, broadcast, iTriggered){
   if (iTriggered === undefined) iTriggered = true;
   if (G.lossPending) return;
+  G.endTime = performance.now();
   G.lossPending = true;
   if (G.me) G.me.done = true;
   if (iTriggered) G.deathTile = { r, c };
@@ -9033,6 +9036,7 @@ function startMatch(seed, role, seedGuest){
   G.myOwner = (role === 'guest') ? 2 : 1;
   G.theirOwner = (role === 'guest') ? 1 : 2;
   G.lossPending = false; G.winSent = false; G.opponentGone = false;
+  G.endTime = null;
   G.pendingDig = null; G.lastRecv = performance.now();
   G.reconnecting = false;
   G.deathTile = null; G.theirDeathTile = null;
@@ -9755,6 +9759,7 @@ function refreshEndUI(){
 
 function endGame(result, icon, title, sub, elapsed, cards, opts){
   if (G.state === 'over') return;
+  if (!Number.isFinite(G.endTime)) G.endTime = performance.now();
   G.state = 'over';
   if (G.me) G.me.done = true;
   clearHeldKeys();
@@ -9797,15 +9802,17 @@ function endGame(result, icon, title, sub, elapsed, cards, opts){
       const st = revealCountsAndPct();
       if (st){
         const soloInf = isInf && G.config.mode === 'solo';
-        cardsHtml += statCardHtml('win', 'YOU REVEALED',
-                                  st.mine, soloInf ? '' : formatRevealPct(st.minePct));
+        const infiniteDuel = isInf && G.config.mode === 'duel';
+        const myPct = infiniteDuel
+          ? formatRevealPct(st.mine / INFINITE_DUEL_TARGET_TILES * 100)
+          : (soloInf ? '' : formatRevealPct(st.minePct));
+        cardsHtml += statCardHtml('win', 'YOU REVEALED', st.mine, myPct);
+
         if (G.them){
-          cardsHtml += statCardHtml('lose', 'THEY REVEALED',
-                                    st.theirs, formatRevealPct(st.theirsPct));
-        }
-        if (G.config.mode === 'coop'){
-          const total = st.mine + st.theirs;
-          cardsHtml += statCardHtml('', 'TOTAL REVEALED', total);
+          const theirPct = infiniteDuel
+            ? formatRevealPct(st.theirs / INFINITE_DUEL_TARGET_TILES * 100)
+            : formatRevealPct(st.theirsPct);
+          cardsHtml += statCardHtml('lose', 'THEY REVEALED', st.theirs, theirPct);
         }
       }
     }
@@ -9935,8 +9942,11 @@ function updateHUD(now){
   const mode = G.config.mode;
   const bs = G.myBoard;
   const isInf = isInfiniteSize(G.config.size);
+  const stoppedAt = Number.isFinite(G.endTime) ? G.endTime : now;
+
   const elapsed = (G.state === 'playing' || G.state === 'over')
-    ? Math.max(0, now - G.startTime) : 0;
+    ? Math.max(0, stoppedAt - G.startTime)
+    : 0;
   const els = G.panelMe && G.panelMe._els;
   if (els){
     if (mode === 'territory'){
@@ -10161,6 +10171,17 @@ window.addEventListener('resize', () => {
 });
 window.addEventListener('orientationchange', () => {
   setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (G.state === 'playing' && !Number.isFinite(G.endTime)) {
+      G.endTime = performance.now();
+    }
+  } else if (G.state === 'playing' && Number.isFinite(G.endTime)) {
+    G.startTime += performance.now() - G.endTime;
+    G.endTime = null;
+  }
 });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => {

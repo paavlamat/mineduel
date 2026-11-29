@@ -9539,6 +9539,8 @@ function showMapReview(){
     if (themDerived){
       G.lossHintThem = computeHintForBoard(themWorld.layout, themDerived.sol, null, false);
     }
+  } else if (isInf){
+    G.lossHintMe = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
   }
 
   const hasHints = !!(G.lossHintMe || G.lossHintThem);

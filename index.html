@@ -1092,7 +1092,7 @@
 
   .lb-ov-grid{
     display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(288px, 1fr));
+    grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
     gap:clamp(10px,1.5vh,16px);
   }
   .lb-overview-body.wide .lb-ov-grid{
@@ -1104,78 +1104,132 @@
   .lb-ov-card{
     display:flex;
     flex-direction:column;
-    gap:5px;
-    background:rgba(255,255,255,.022);
-    border:1px solid rgba(255,255,255,.07);
-    border-radius:14px;
+    gap:3px;
+    background:
+      linear-gradient(180deg, rgba(77,216,255,.055), rgba(255,255,255,.008) 55%),
+      rgba(10,16,27,.72);
+    border:1px solid rgba(255,255,255,.09);
+    border-top:1px solid rgba(77,216,255,.28);
+    border-radius:16px;
     padding:clamp(12px,1.7vh,18px) clamp(13px,1.5vw,19px);
     min-width:0;
     min-height:150px;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 18px 40px -22px rgba(0,0,0,.85);
+    transition:border-color .2s, box-shadow .2s, transform .2s;
+  }
+  .lb-ov-card:hover{
+    border-color:rgba(77,216,255,.35);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.9), 0 0 24px rgba(77,216,255,.12);
+    transform:translateY(-2px);
   }
   .lb-ov-card-title{
     display:flex;
     align-items:center;
-    gap:6px;
+    gap:8px;
     flex-wrap:wrap;
-    font-size:clamp(9.5px,1.45vh,11.5px);
+    font-size:clamp(10.5px,1.6vh,13px);
     letter-spacing:.14em;
     font-weight:900;
-    padding-bottom:8px;
-    margin-bottom:5px;
-    border-bottom:1px solid rgba(255,255,255,.06);
+    padding-bottom:11px;
+    margin-bottom:8px;
+    border-bottom:1px solid rgba(255,255,255,.08);
     white-space:nowrap;
   }
   .lb-ov-card-title .sty,
   .lb-ov-card-title .sz{
     display:inline-flex;
     align-items:center;
-    padding:3px 8px;
-    border-radius:8px;
-    background:rgba(255,255,255,.045);
-    border:1px solid rgba(255,255,255,.12);
+    padding:5px 12px;
+    border-radius:6px;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.16);
     color:#8fb6e0;
     line-height:1.2;
     white-space:nowrap;
+    letter-spacing:.22em;
+    font-weight:900;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
   }
   .lb-ov-card-title .sty.hex{
-    color:#b98cff;
-    border-color:rgba(185,140,255,.45);
-    background:rgba(185,140,255,.08);
+    color:#9d7bff;
+    border-color:rgba(124,77,255,.6);
+    background:rgba(124,77,255,.14);
+    text-shadow:0 0 8px rgba(124,77,255,.55);
   }
   .lb-ov-card-title .sz.green{
     color:#5dff9e;
     border-color:rgba(93,255,158,.42);
-    background:rgba(93,255,158,.07);
+    background:rgba(93,255,158,.08);
+    text-shadow:0 0 8px rgba(93,255,158,.4);
   }
   .lb-ov-card-title .sz.yellow{
     color:#ffd166;
     border-color:rgba(255,209,102,.42);
-    background:rgba(255,209,102,.07);
+    background:rgba(255,209,102,.08);
+    text-shadow:0 0 8px rgba(255,209,102,.4);
   }
   .lb-ov-card-title .sz.red{
     color:#ff6b8a;
     border-color:rgba(255,107,138,.42);
-    background:rgba(255,107,138,.07);
+    background:rgba(255,107,138,.08);
+    text-shadow:0 0 8px rgba(255,107,138,.4);
   }
   .lb-ov-card-title .sz.infinite{
-    color:#b98cff;
-    border-color:rgba(185,140,255,.5);
-    background:rgba(185,140,255,.09);
+    color:#d4b8ff;
+    border-color:rgba(185,140,255,.55);
+    background:rgba(185,140,255,.12);
+    text-shadow:0 0 10px rgba(185,140,255,.7);
   }
 
   .lb-ov-row{
     display:grid;
-    grid-template-columns:28px minmax(0,1fr) auto;
+    grid-template-columns:30px minmax(0,1fr) auto;
     align-items:center;
-    gap:11px;
+    gap:10px;
     font-size:clamp(12px,1.85vh,15px);
-    padding:5px 8px;
-    border-radius:8px;
+    padding:7px 10px;
+    border-radius:10px;
     min-width:0;
+    border:1px solid transparent;
+    transition:background .15s, border-color .15s;
+  }
+  .lb-ov-row:nth-child(even):not(.me){
+    background:rgba(255,255,255,.028);
+  }
+  .lb-ov-row:not(.me):hover{
+    background:rgba(77,216,255,.05);
+    border-color:rgba(77,216,255,.18);
   }
   .lb-ov-row.me{
-    background:rgba(77,216,255,.10);
-    box-shadow:inset 0 0 0 1px rgba(77,216,255,.22);
+    background:
+      linear-gradient(90deg, rgba(77,216,255,.16), rgba(77,216,255,.05));
+    border-color:rgba(77,216,255,.45);
+    box-shadow:
+      inset 0 0 0 1px rgba(77,216,255,.15),
+      0 0 18px rgba(77,216,255,.14);
+  }
+  .lb-ov-row.me .lb-ov-name{
+    color:#fff;
+    text-shadow:0 0 10px rgba(77,216,255,.55);
+  }
+  .lb-ov-row.me .lb-ov-val{
+    color:#4dd8ff;
+    text-shadow:none;
+  }
+  .lb-ov-row.me::before{
+    content:'▸';
+    position:absolute;
+    left:2px;
+    font-size:.8em;
+    color:#4dd8ff;
+    text-shadow:0 0 8px #4dd8ff;
+    animation:lbMePulse 1.4s ease-in-out infinite;
+  }
+  @keyframes lbMePulse{0%,100%{opacity:.65}50%{opacity:1}}
+  .lb-ov-row.me{
+    padding-left:16px;
   }
   .lb-ov-row-empty{opacity:.32}
   .lb-ov-rank{
@@ -1183,10 +1237,16 @@
     font-family:'Courier New',monospace;font-weight:900;
     color:#4a5f7d;
     font-size:clamp(12px,1.8vh,14px);
+    width:100%;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
   }
-  .lb-ov-row.r1 .lb-ov-rank{color:#ffd166}
-  .lb-ov-row.r2 .lb-ov-rank{color:#cfd8e6}
-  .lb-ov-row.r3 .lb-ov-rank{color:#d89a6a}
+  .lb-ov-row:nth-child(2) .lb-ov-rank{color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.6)}
+  .lb-ov-row:nth-child(3) .lb-ov-rank{color:#cfd8e6}
+  .lb-ov-row:nth-child(4) .lb-ov-rank{color:#d89a6a}
+  }
   .lb-ov-name{
     min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     font-weight:800;color:#cfe4ff;
@@ -1194,28 +1254,32 @@
   .lb-ov-val{
     flex:none;
     font-family:'Courier New',monospace;font-weight:900;
-    color:#8affc1;font-variant-numeric:tabular-nums;
+    color:#4dd8ff;font-variant-numeric:tabular-nums;
     font-size:clamp(12px,1.8vh,14px);
+    padding:0;
+    border-radius:0;
+    background:transparent;
+    border:none;
   }
   .lb-ov-empty{
     font-size:clamp(11px,1.65vh,13px);
     color:#43536b;
     font-weight:700;
     letter-spacing:.08em;
-    padding:10px 4px 6px;
+    padding:12px 4px 8px;
     text-align:center;
   }
   .lb-ov-divider{
-  height:1px;
-  margin:clamp(10px,1.6vh,18px) 4px;
-  background:linear-gradient(90deg,
-    transparent,
-    rgba(185,140,255,.4) 15%,
-    rgba(185,140,255,.65) 50%,
-    rgba(185,140,255,.4) 85%,
-    transparent);
-  border-radius:1px;
-  position:relative;
+    height:1px;
+    margin:clamp(10px,1.6vh,18px) 4px;
+    background:linear-gradient(90deg,
+      transparent,
+      rgba(185,140,255,.4) 15%,
+      rgba(185,140,255,.65) 50%,
+      rgba(185,140,255,.4) 85%,
+      transparent);
+    border-radius:1px;
+    position:relative;
   }
   .lb-ov-divider::after{
     content:'HEX';
@@ -1225,10 +1289,10 @@
     font-size:8px;
     letter-spacing:.28em;
     font-weight:900;
-    color:rgba(185,140,255,.8);
+    color:rgba(185,140,255,.9);
     background:rgba(11,17,29,.97);
     padding:0 8px;
-    text-shadow:0 0 10px rgba(185,140,255,.6);
+    text-shadow:0 0 10px rgba(185,140,255,.7);
   }
 
   .hk-row{
@@ -1297,6 +1361,41 @@
   .review-label.them{color:#ff3d81;border:1px solid rgba(255,61,129,.45)}
   .mapreview-foot{flex:none;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .mapreview-foot button{flex: 0 0 auto;white-space: nowrap;min-width: 176px;}
+  .mapreview-foot button.inf-limited{
+    opacity:.4;
+    filter:grayscale(1);
+    cursor:not-allowed;
+    box-shadow:none;
+    transform:none;
+  }
+  .mapreview-foot button.inf-limited:hover{
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
+    border-color:rgba(255,255,255,.16);
+    color:#dbe6f7;
+    transform:none;
+  }
+
+  .mapreview-hinttip{
+    position:fixed;
+    z-index:80;
+    pointer-events:none;
+    max-width:280px;
+    padding:10px 14px;
+    border-radius:12px;
+    background:linear-gradient(180deg,rgba(24,34,54,.98),rgba(10,16,28,.98));
+    border:1px solid rgba(255,107,138,.55);
+    color:#ffb1c7;
+    font-size:11px;
+    letter-spacing:.08em;
+    line-height:1.7;
+    font-weight:800;
+    box-shadow:0 12px 34px rgba(0,0,0,.6), 0 0 18px rgba(255,61,129,.25);
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .18s, transform .18s;
+  }
+  .mapreview-hinttip.on{opacity:1;transform:translateY(0)}
+  .mapreview-hinttip b{color:#ff6b8a}
 
   .zoom-badge{
     position:absolute;top:8px;left:8px;
@@ -3537,11 +3636,12 @@ function lbKey(mode, style, size, insta){
 }
 
 function currentLbCategory(){
-  if (isInfiniteDuel()) return 'wins';
+  const saved = LB_STATE.category;
+  if (isInfiniteDuel()) return (saved === 'time') ? 'time' : 'wins';
   if (isInfiniteSize(G.config.size)) return 'tiles';
-  if (G.config.mode === 'duel') return 'wins';
+  if (G.config.mode === 'duel') return (saved === 'time') ? 'time' : 'wins';
   if (G.config.mode === 'territory') return 'wins';
-  return LB_STATE.category || 'time';
+  return saved || 'time';
 }
 
 function getPlayerName(){ try { return localStorage.getItem('mineduel-name') || ''; } catch(e){ return ''; } }
@@ -3603,11 +3703,15 @@ function tilesTimeText(e){
 function tilesTitle(e){
   const t = tilesTimeText(e);
   const safe = String(t).replace(/"/g, '&quot;');
-  return ' data-tip="⏱ Time used: ' + safe + '"';
+  return ' data-tip="🕗 Time used: ' + safe + '"';
 }
 
 async function fetchLeaderboard(mode, style, size, cat, insta){
-  const key = lbKey(mode, style, size, insta);
+  let key = lbKey(mode, style, size, insta);
+  const isInf = (size === 'infinite');
+  if (cat === 'time' && mode === 'duel'){
+    key = isInf ? lbKey('duel', style, size, false) : lbKey('solo', style, size, false);
+  }
   const col = db.collection('leaderboards').doc(key).collection('entries');
   let q;
   if (cat === 'tiles'){
@@ -3688,6 +3792,50 @@ async function recordWin(mode, style, size, insta, timeMs, countAsWin, partner, 
   const useTeam = isTeamMode &&
                   partner && partner.name && partner.key &&
                   partner.key !== nameKey;
+  if (isDuel){
+    const timeKey = isInf ? lbKey('duel', style, size, false) : lbKey('solo', style, size, false);
+    try {
+      const ref = db.collection('leaderboards').doc(key).collection('entries').doc(nameKey);
+      const snap = await ref.get();
+      const upd = { name, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      if (!snap.exists){
+        upd.wins = addWin ? 1 : 0;
+        if (isInf) upd.bestTiles = tilesVal;
+        await ref.set(upd);
+      } else {
+        const data = snap.data() || {};
+        if (addWin) upd.wins = (data.wins || 0) + 1;
+        if (isInf){
+          const prevTiles = data.bestTiles || 0;
+          if (tilesVal > prevTiles) upd.bestTiles = tilesVal;
+        }
+        await ref.update(upd);
+      }
+    } catch(e){
+      console.warn('[fb] record duel win failed:', e && (e.code || e.message || e));
+    }
+    try {
+      const tRef = db.collection('leaderboards').doc(timeKey).collection('entries').doc(nameKey);
+      const tSnap = await tRef.get();
+      const tUpd = { name, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      if (!tSnap.exists){
+        tUpd.bestTime = timeVal;
+        await tRef.set(tUpd);
+      } else {
+        const tData = tSnap.data() || {};
+        const prev = tData.bestTime;
+        if (!prev || timeVal < prev) tUpd.bestTime = timeVal;
+        await tRef.update(tUpd);
+      }
+    } catch(e){
+      console.warn('[fb] record duel time failed:', e && (e.code || e.message || e));
+    }
+    lbCache.delete(key + '_wins');
+    lbCache.delete(timeKey + '_time');
+    lbCache.delete(lbKey('solo', style, size, false) + '_time');
+    lbCache.delete(lbKey('duel', style, size, false) + '_time');
+    return;
+  }
   if (!useTeam || !infTiles){
     try {
       const ref = db.collection('leaderboards').doc(key).collection('entries').doc(nameKey);
@@ -4198,9 +4346,13 @@ function renderLeaderboardHTML(){
   let catsHtml;
   if (isInf && mode !== 'duel'){
     catsHtml = '<button class="lb-cat active" data-lbcat="tiles" disabled>🧭 TILES</button>';
+  } else if (mode === 'duel'){
+    catsHtml =
+      '<button class="lb-cat' + (cat === 'time' ? ' active' : '') + '" data-lbcat="time">🕗 TIME</button>' +
+      '<button class="lb-cat' + (cat === 'wins' ? ' active' : '') + '" data-lbcat="wins">🏆 WINS</button>';
   } else if (showTime){
     catsHtml =
-      '<button class="lb-cat' + (cat === 'time' ? ' active' : '') + '" data-lbcat="time">⏱ TIME</button>' +
+      '<button class="lb-cat' + (cat === 'time' ? ' active' : '') + '" data-lbcat="time">🕗 TIME</button>' +
       '<button class="lb-cat' + (cat === 'wins' ? ' active' : '') + '" data-lbcat="wins">🏆 WINS</button>';
   } else {
     catsHtml = '<button class="lb-cat active" data-lbcat="wins" disabled>🏆 WINS</button>';
@@ -4210,14 +4362,27 @@ function renderLeaderboardHTML(){
     : '';
   let cfgNameCls = '';
   if (isInf) cfgNameCls = ' inf';
-  const cfgName = escapeHtml(modeName) +
-                  ' · ' + escapeHtml(styleName) + ' · ' +
-                  (isInf
-                    ? '<span style="color:#b98cff;font-weight:900">INFINITE</span>'
-                    : escapeHtml(sizeName));
+  const cfgName = isInf
+    ? escapeHtml(modeName) +
+      ' · ' + escapeHtml(styleName) + ' · ' +
+      '<span style="color:#b98cff;font-weight:900">INFINITE</span>'
+    : escapeHtml(modeName) +
+      ' · ' + escapeHtml(styleName) + ' · ' +
+      escapeHtml(sizeName);
   const infHint = isInf
     ? '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#5d7fa8">hover an entry to see its run time</div>'
     : '';
+  let sharedNote = '';
+  if (cat === 'time'){
+    if (isInf && (mode === 'duel' || mode === 'solo')){
+      const other = insta ? 'Gamemode' : 'Standard';
+      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🕗 shared with ' + other + ' rules</div>';
+    } else if (mode === 'duel'){
+      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🕗 shared with Solo equivalent</div>';
+    } else if (mode === 'solo'){
+      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🕗 shared with Duel equivalent</div>';
+    }
+  }
   return (
     unlockBtn +
     '<div class="lb-head">' +
@@ -4225,6 +4390,7 @@ function renderLeaderboardHTML(){
     '</div>' +
     '<div class="lb-config-name' + cfgNameCls + '">' + cfgName + '</div>' +
     infHint +
+    sharedNote +
     '<div class="lb-cats">' + catsHtml + '</div>' +
     '<div class="lb-list">' + renderLeaderboardRows(mode, cat) + '</div>'
   );
@@ -4309,16 +4475,18 @@ const OV_GROUPS = [
 ];
 
 async function fetchTopForConfig(g, style, size, cat, limit){
-  const key = lbKey(g.mode, style, size, g.insta);
+  const isInf = (size === 'infinite');
+  const key = (cat === 'time' && g.mode === 'duel')
+    ? (isInf ? lbKey('duel', style, size, false) : lbKey('solo', style, size, false))
+    : lbKey(g.mode, style, size, g.insta);
   const col = db.collection('leaderboards').doc(key).collection('entries');
   let q;
-  const isInf = (size === 'infinite');
   if (isInf && g.mode !== 'duel'){
     q = col.orderBy('bestTiles', 'desc').limit(limit);
   } else if (cat === 'tiles'){
     q = col.orderBy('bestTiles', 'desc').limit(limit);
   } else if (cat === 'time'){
-    if (g.mode === 'duel' || g.mode === 'territory') return [];
+    if (g.mode === 'territory') return [];
     q = col.orderBy('bestTime', 'asc').limit(limit);
   } else {
     q = col.orderBy('wins', 'desc').limit(limit);
@@ -4330,14 +4498,35 @@ async function fetchTopForConfig(g, style, size, cat, limit){
 }
 
 async function fetchOverviewData(cat, mode){
+  if (cat === 'time' && mode === 'inftime'){
+    const results = [];
+    for (const style of ['square','hex']){
+      const g = { mode:'duel', insta:false, label:'INFINITE', sizes:['infinite'] };
+      const key = lbKey('duel', style, 'infinite', false);
+      let entries = [];
+      try {
+        const snap = await db.collection('leaderboards').doc(key)
+          .collection('entries').orderBy('bestTime', 'asc').limit(10).get();
+        snap.forEach(d => entries.push(Object.assign({ id: d.id }, d.data())));
+      } catch(e){}
+      results.push({ g, style, size:'infinite', entries });
+    }
+    return results;
+  }
   const all = [];
   for (const g of OV_GROUPS){
-    if (mode && g.mode !== mode) continue;
-    if (cat === 'time' && (g.mode === 'duel' || g.mode === 'territory')) continue;
+    if (cat === 'time'){
+      if (mode === 'solo_duel' && g.mode !== 'solo') continue;
+      if (mode === 'coop' && g.mode !== 'coop') continue;
+      if (g.mode === 'territory') continue;
+      if (g.insta && g.mode === 'duel') continue;
+    } else if (g.mode !== mode){
+      continue;
+    }
     for (const style of ['square','hex']){
       for (const size of g.sizes){
-        if (cat === 'wins'  && size === 'infinite' && g.mode !== 'duel') continue;
-        if (cat === 'time'  && size === 'infinite') continue;
+        if (cat === 'wins' && size === 'infinite' && g.mode !== 'duel') continue;
+        if (cat === 'time' && size === 'infinite') continue;
         if (cat === 'tiles' && size !== 'infinite') continue;
         all.push({ g, style, size });
       }
@@ -4357,14 +4546,18 @@ async function fetchOverviewData(cat, mode){
   return results;
 }
 
-function renderOverviewData(cat, data){
+function renderOverviewData(cat, data, ovMode){
   const body = overlay.querySelector('#lbOvBody');
   if (!body) return;
   body.classList.toggle('wide', cat === 'tiles');
   body.classList.toggle('time-view', cat === 'time');
+  const isMergedSoloDuel = (ovMode === 'solo_duel');
+  const groupKeyOf = (label, gMode) =>
+    (isMergedSoloDuel && (gMode === 'solo' || gMode === 'duel'))
+      ? 'SOLO & DUEL' : label;
   const grouped = new Map();
   for (const item of data){
-    const k = item.g.label;
+    const k = groupKeyOf(item.g.label, item.g.mode);
     if (!grouped.has(k)) grouped.set(k, []);
     grouped.get(k).push(item);
   }
@@ -4383,7 +4576,9 @@ function renderOverviewData(cat, data){
 
     let html = '<div class="lb-ov-card">';
     html += '<div class="lb-ov-card-title">' +
-              '<span class="sty' + styleCls + '">' + escapeHtml(styleName) + '</span>' +
+              (item.style === 'hex'
+                ? '<span class="sty hex">HEX GRID</span>'
+                : '') +
               '<span class="sz' + sizeCls + '">' + escapeHtml(sizeName) + '</span>' +
             '</div>';
     if (!item.entries.length){
@@ -4425,6 +4620,7 @@ function renderOverviewData(cat, data){
     let cls = '';
     if (isInsta) cls = ' insta';
     else if (isInf) cls = ' inf';
+    const displayLabel = (cat === 'time' && label === 'SOLO') ? 'SOLO & DUEL' : label;
     const squareItems = items.filter(it => it.style === 'square');
     const hexItems = items.filter(it => it.style === 'hex');
     html += '<div class="lb-ov-group">';
@@ -4453,10 +4649,9 @@ function openLeaderboardOverview(){
     '<div class="ovbox menu-pop lb-overview">' +
       '<div class="big">📊</div>' +
       '<h2>ALL <span>LEADERBOARDS</span></h2>' +
-      '<p>Every mode at a glance · up to top 10 per board.<br>Infinite Solo &amp; Co-op rank by tiles revealed · Infinite Duel ranks by wins.</p>' +
       '<div class="lb-ov-cats">' +
         '<button class="lb-cat active" data-ovcat="wins">🏆 WINS</button>' +
-        '<button class="lb-cat" data-ovcat="time">⏱ TIME</button>' +
+        '<button class="lb-cat" data-ovcat="time">🕗 TIME</button>' +
         '<button class="lb-cat" data-ovcat="tiles">🧭 TILES</button>' +
       '</div>' +
       '<div class="lb-ov-cats" id="lbOvModes"></div>' +
@@ -4472,12 +4667,12 @@ function openLeaderboardOverview(){
   };
 
   let cat = 'wins';
-  let mode = 'solo';
+  let mode = 'solo_duel';
   let ovSeq = 0;
 
   const MODES_FOR_CAT = {
-    wins: ['solo', 'coop', 'duel', 'territory'],
-    time: ['solo', 'coop'],
+    wins: ['solo', 'duel', 'coop', 'territory'],
+    time: ['solo_duel', 'coop', 'inftime'],
     tiles: ['solo', 'coop']
   };
 
@@ -4488,9 +4683,14 @@ function openLeaderboardOverview(){
     const available = MODES_FOR_CAT[cat] || [];
     if (available.indexOf(mode) === -1) mode = available[0] || 'solo';
 
+    const labelFor = m => m === 'solo_duel'
+      ? 'SOLO &amp; DUEL'
+      : m === 'inftime'
+      ? 'INFINITE'
+      : escapeHtml((MODES[m] || MODES.solo).name.toUpperCase());
     wrap.innerHTML = available.map(m =>
       '<button class="lb-cat' + (m === mode ? ' active' : '') + '" data-ovmode="' + m + '">' +
-        escapeHtml((MODES[m] || MODES.solo).name.toUpperCase()) +
+        labelFor(m) +
       '</button>'
     ).join('');
 
@@ -4515,7 +4715,7 @@ function openLeaderboardOverview(){
       const data = await fetchOverviewData(cat, mode);
       if (mySeq !== ovSeq) return;
       if (!overlay.querySelector('#lbOvBody')) return;
-      renderOverviewData(cat, data);
+      renderOverviewData(cat, data, mode);
     } catch(e){
       console.warn('[fb] overview fetch failed:', e && (e.code || e.message || e));
       if (mySeq !== ovSeq) return;
@@ -9543,8 +9743,34 @@ function showMapReview(){
     G.lossHintMe = computeHintForBoard(smallWorld.layout, smallDerived.sol, null, false);
   }
 
-  const hasHints = !!(G.lossHintMe || G.lossHintThem);
-  const hintBtnHtml = hasHints ? '<button id="btnShowHints">💡 SHOW SOLUTION</button>' : '';
+  let fullHintsMe = null;
+  let fullHintsThem = null;
+  let fullHintsReady = false;
+  const computeFullHints = () => {
+    if (fullHintsReady) return;
+    fullHintsReady = true;
+    if (!hasFullWorld) return;
+    const fullDer = getFullDerived();
+    if (isTerr){
+      fullHintsMe = computeHintForBoard(fullWorld.layout, fullDer.sol, G.myOwner, G.territoryUnlocked);
+      fullHintsThem = computeHintForBoard(fullWorld.layout, fullDer.sol, G.theirOwner, G.territoryUnlocked);
+    } else {
+      fullHintsMe = computeHintForBoard(fullWorld.layout, fullDer.sol, null, false);
+      if (isDuel && hasThemFullWorld && getThemFullDerived()){
+        fullHintsThem = computeHintForBoard(themFullWorld.layout, getThemFullDerived().sol, null, false);
+      }
+    }
+  };
+
+  const INFINITE_HINT_TILE_LIMIT = 1500;
+  let revealedTileCount = 0;
+  if (isInf && G.myBoard){
+    for (let r = 0; r < G.myBoard.rows; r++)
+      for (let c = 0; c < G.myBoard.cols; c++)
+        if (G.myBoard.revealed[r][c]) revealedTileCount++;
+  }
+  const infHintsLimited = isInf && revealedTileCount > INFINITE_HINT_TILE_LIMIT;
+  const hintBtnHtml = '<button id="btnShowHints">💡 SHOW SOLUTION</button>';
   const hasAnyFullWorld = hasFullWorld || (isDuel && hasThemFullWorld);
   const fullMapBtnHtml = (isInf && hasAnyFullWorld) ? '<button id="btnFullMap">🗺️ FULL MAP</button>' : '';
   const duelMapBtnHtml = isDuel ? '<button id="btnToggleDuelMap">👁 OPPONENT MAP</button>' : '';
@@ -9617,7 +9843,8 @@ function showMapReview(){
     for (const d of (meWorld.deaths || [])){
       meHighlights.push({ r: d.r, c: d.c, color: '#ffe066' });
     }
-    let meHints = (showingHints && G.lossHintMe && !useFullMap) ? hintRenderState(G.lossHintMe) : null;
+    const meHintSrc = useFullMap ? fullHintsMe : G.lossHintMe;
+    let meHints = (showingHints && meHintSrc && (!useFullMap || !infHintsLimited)) ? hintRenderState(meHintSrc) : null;
     meHints = filterHintsAgainstState(meHints, meState);
 
     if (views[0]){
@@ -9632,8 +9859,9 @@ function showMapReview(){
         for (const d of (themW.deaths || [])){
           themHighlights.push({ r: d.r, c: d.c, color: '#ffe066' });
         }
-        let themHints = (showingHints && G.lossHintThem && !themUseFull)
-          ? hintRenderState(G.lossHintThem) : null;
+        const themHintSrc = themUseFull ? fullHintsThem : G.lossHintThem;
+        let themHints = (showingHints && themHintSrc && (!themUseFull || !infHintsLimited))
+          ? hintRenderState(themHintSrc) : null;
         themHints = filterHintsAgainstState(themHints, themState);
         views[0].render(t, {
           board: themW.layout,
@@ -9643,8 +9871,9 @@ function showMapReview(){
           hints: themHints
         });
       } else {
-        const themHints = (showingHints && G.lossHintThem && !useFullMap)
-          ? hintRenderState(G.lossHintThem) : null;
+        const themHintSrcShared = useFullMap ? fullHintsThem : G.lossHintThem;
+        const themHints = (showingHints && themHintSrcShared && (!useFullMap || !infHintsLimited))
+          ? hintRenderState(themHintSrcShared) : null;
         const combinedHints = isTerr ? mergeHintStates(meHints, themHints) : meHints;
         views[0].render(t, {
           board: meWorld.layout,
@@ -9667,6 +9896,7 @@ function showMapReview(){
   const hintBtn = modal.querySelector('#btnShowHints');
   if (hintBtn){
     hintBtn.onclick = () => {
+      if (hintBtn.disabled || (showingFullMap && infHintsLimited)) return;
       showingHints = !showingHints;
       hintBtn.textContent = showingHints ? '💡 HIDE SOLUTION' : '💡 SHOW SOLUTION';
       hintBtn.classList.toggle('primary', showingHints);
@@ -9685,9 +9915,70 @@ function showMapReview(){
       v.setConfig(cfg);
     }
   };
+  let hintTooltip = null;
   const setHintBtnVisible = () => {
     if (!hintBtn) return;
-    hintBtn.style.display = showingFullMap ? 'none' : '';
+    let disabled = false;
+    let reason = '';
+    if (showingFullMap){
+      if (infHintsLimited){
+        disabled = true;
+        reason = 'Too many tiles revealed: ' + revealedTileCount + ' — ' +
+                 'the solution can\'t be shown on the full map. ' +
+                 'Switch back to the zoomed view or press FULL MAP again to turn it off.';
+      } else {
+        const hasFull = isDuel ? (fullHintsMe || fullHintsThem) : fullHintsMe;
+        if (!hasFull){
+          disabled = true;
+          reason = 'No solution found';
+        }
+      }
+    } else {
+      const hasSmall = isDuel ? (G.lossHintMe || G.lossHintThem) : G.lossHintMe;
+      if (!hasSmall){
+        disabled = true;
+        reason = 'No solution found';
+      }
+    }
+    hintBtn.disabled = disabled;
+    hintBtn.classList.toggle('inf-limited', disabled);
+    hintBtn.removeAttribute('title');
+
+    if (hintTooltip){ hintTooltip.remove(); hintTooltip = null; }
+    if (disabled){
+      const parts = reason.split(' — ');
+      hintTooltip = document.createElement('div');
+      hintTooltip.className = 'mapreview-hinttip';
+      hintTooltip.innerHTML = '<b>' + escapeHtml(parts[0]) + '</b>' +
+        (parts[1] ? '<br>' + escapeHtml(parts[1]) : '');
+      document.body.appendChild(hintTooltip);
+      const position = () => {
+        const r = hintBtn.getBoundingClientRect();
+        const tw = hintTooltip.offsetWidth;
+        const th = hintTooltip.offsetHeight;
+        let left = r.left + r.width / 2 - tw / 2;
+        left = Math.max(10, Math.min(left, window.innerWidth - tw - 10));
+        let top = r.top - th - 10;
+        if (top < 10) top = r.bottom + 10;
+        hintTooltip.style.left = left + 'px';
+        hintTooltip.style.top = top + 'px';
+      };
+      let scrollWired = false;
+      const show = () => {
+        position();
+        hintTooltip.classList.add('on');
+        if (!scrollWired){
+          scrollWired = true;
+          window.addEventListener('scroll', position, true);
+          window.addEventListener('resize', position);
+        }
+      };
+      const hide = () => {
+        hintTooltip.classList.remove('on');
+      };
+      hintBtn.addEventListener('mouseenter', show);
+      hintBtn.addEventListener('mouseleave', hide);
+    }
     if (showingFullMap){
       showingHints = false;
       hintBtn.textContent = '💡 SHOW SOLUTION';
@@ -9700,7 +9991,7 @@ function showMapReview(){
       showingFullMap = !showingFullMap;
       fullMapBtn.textContent = showingFullMap ? '🔍 ZOOM IN' : '🗺️ FULL MAP';
       fullMapBtn.classList.toggle('primary', showingFullMap);
-      if (showingFullMap){ getFullDerived(); getThemFullDerived(); }
+      if (showingFullMap){ getFullDerived(); getThemFullDerived(); computeFullHints(); }
       setHintBtnVisible();
       applyReviewConfig();
     };
@@ -9712,10 +10003,15 @@ function showMapReview(){
       duelMapBtn.textContent = showingOpponentMap ? '👁 MY MAP' : '👁 OPPONENT MAP';
       duelMapBtn.classList.toggle('primary', showingOpponentMap);
       updateLabel();
+      if (showingFullMap) computeFullHints();
+      setHintBtnVisible();
       applyReviewConfig();
     };
   }
+  setHintBtnVisible();
   const closeReview = () => {
+    const tt = document.querySelector('.mapreview-hinttip');
+    if (tt) tt.remove();
     if (reviewRafId){ cancelAnimationFrame(reviewRafId); reviewRafId = null; }
     views.forEach(v => v.destroy());
     G.reviewViews = [];

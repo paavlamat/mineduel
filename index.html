@@ -894,12 +894,15 @@
   .menu-lb{
     background:rgba(255,255,255,.022);
     border:1px solid rgba(255,255,255,.08);
-    border-left:3px solid rgba(255,209,102,.55);
+    border-left:3px solid rgba(77,216,255,.55);
     border-radius:clamp(10px,1.7vh,16px);
     padding:clamp(10px,1.5vh,16px);
     display:flex;flex-direction:column;gap:clamp(6px,.9vh,10px);
     min-width:0;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .menu-lb.shared{
+    border-left:3px solid rgba(255,209,102,.55);
   }
   .lb-unlock-btn{
     width:100%;
@@ -923,6 +926,16 @@
   .lb-title{
     font-size:clamp(9.5px,1.5vh,12px);letter-spacing:.26em;font-weight:900;
     color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.4);
+  }
+  .menu-lb .lb-cat.active{
+    background:linear-gradient(180deg, rgba(77,216,255,.18), rgba(77,216,255,.05));
+    border-color:#4dd8ff;color:#4dd8ff;
+    text-shadow:0 0 10px rgba(77,216,255,.5);
+  }
+  .menu-lb.shared .lb-cat.active{
+    background:linear-gradient(180deg, rgba(255,209,102,.18), rgba(255,209,102,.05));
+    border-color:#ffd166;color:#ffd166;
+    text-shadow:0 0 10px rgba(255,209,102,.5);
   }
   .lb-config-name{
     font-size:clamp(8px,1.25vh,10px);letter-spacing:.2em;color:#6b7a94;
@@ -1124,6 +1137,15 @@
     box-shadow:0 18px 40px -18px rgba(0,0,0,.9), 0 0 24px rgba(77,216,255,.12);
     transform:translateY(-2px);
   }
+  .lb-ov-card.shared-lb{
+    border-color:rgba(255,209,102,.55);
+    border-top-color:rgba(255,209,102,.55);
+  }
+  .lb-ov-card.shared-lb:hover{
+    border-color:rgba(255,209,102,.8);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.9), 0 0 24px rgba(255,209,102,.12);
+    transform:translateY(-2px);
+  }
   .lb-ov-card-title{
     display:flex;
     align-items:center;
@@ -1180,7 +1202,7 @@
     color:#d4b8ff;
     border-color:rgba(185,140,255,.55);
     background:rgba(185,140,255,.12);
-    text-shadow:0 0 10px rgba(185,140,255,.7);
+    text-shadow:none;
   }
 
   .lb-ov-row{
@@ -1395,6 +1417,19 @@
     transition:opacity .18s, transform .18s;
   }
   .mapreview-hinttip.on{opacity:1;transform:translateY(0)}
+  #lbTip{
+    position:fixed;z-index:80;pointer-events:none;
+    max-width:280px;padding:9px 13px;border-radius:10px;
+    background:linear-gradient(180deg,rgba(24,34,54,.98),rgba(10,16,28,.98));
+    border:1px solid rgba(255,209,102,.55);
+    color:#ffd166;
+    font-size:11px;letter-spacing:.08em;line-height:1.6;font-weight:800;
+    box-shadow:0 12px 34px rgba(0,0,0,.6),0 0 18px rgba(255,209,102,.25);
+    opacity:0;transform:translateY(6px);
+    transition:opacity .18s, transform .18s;
+    white-space:nowrap;
+  }
+  #lbTip.on{opacity:1;transform:translateY(0)}
   .mapreview-hinttip b{color:#ff6b8a}
 
   .zoom-badge{
@@ -3644,6 +3679,11 @@ function currentLbCategory(){
   return saved || 'time';
 }
 
+function currentLbIsShared(){
+  return currentLbCategory() === 'time' &&
+         (G.config.mode === 'solo' || G.config.mode === 'duel');
+}
+
 function getPlayerName(){ try { return localStorage.getItem('mineduel-name') || ''; } catch(e){ return ''; } }
 function setPlayerName(n){ try { localStorage.setItem('mineduel-name', n); } catch(e){} }
 function getPlayerNameKey(){ try { return localStorage.getItem('mineduel-nameKey') || ''; } catch(e){ return ''; } }
@@ -4361,15 +4401,14 @@ function renderLeaderboardHTML(){
     ? '<button class="lb-unlock-btn" id="lbUnlockBtn">✨ Choose name to unlock</button>'
     : '';
   let cfgNameCls = '';
-  if (isInf) cfgNameCls = ' inf';
   const cfgName = isInf
     ? escapeHtml(modeName) +
       ' · ' + escapeHtml(styleName) + ' · ' +
-      '<span style="color:#b98cff;font-weight:900">INFINITE</span>'
+      escapeHtml('INFINITE')
     : escapeHtml(modeName) +
       ' · ' + escapeHtml(styleName) + ' · ' +
       escapeHtml(sizeName);
-  const infHint = isInf
+  const infHint = (isInf && mode !== 'duel')
     ? '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#5d7fa8">hover an entry to see its run time</div>'
     : '';
   let sharedNote = '';
@@ -4400,6 +4439,7 @@ function updateLeaderboardDOM(){
   const el = overlay.querySelector('.menu-lb');
   if (!el) return;
   el.innerHTML = renderLeaderboardHTML();
+  el.classList.toggle('shared', currentLbIsShared());
   attachLeaderboardHandlers();
   requestAnimationFrame(fitMenuBox);
 }
@@ -4500,16 +4540,21 @@ async function fetchTopForConfig(g, style, size, cat, limit){
 async function fetchOverviewData(cat, mode){
   if (cat === 'time' && mode === 'inftime'){
     const results = [];
-    for (const style of ['square','hex']){
-      const g = { mode:'duel', insta:false, label:'INFINITE', sizes:['infinite'] };
-      const key = lbKey('duel', style, 'infinite', false);
-      let entries = [];
-      try {
-        const snap = await db.collection('leaderboards').doc(key)
-          .collection('entries').orderBy('bestTime', 'asc').limit(10).get();
-        snap.forEach(d => entries.push(Object.assign({ id: d.id }, d.data())));
-      } catch(e){}
-      results.push({ g, style, size:'infinite', entries });
+    for (const gMode of ['duel']){
+      for (const style of ['square','hex']){
+        const g = {
+          mode: gMode, insta:false, sizes:['infinite'],
+          label: 'DUEL'
+        };
+        const key = lbKey(gMode, style, 'infinite', false);
+        let entries = [];
+        try {
+          const snap = await db.collection('leaderboards').doc(key)
+            .collection('entries').orderBy('bestTime', 'asc').limit(10).get();
+          snap.forEach(d => entries.push(Object.assign({ id: d.id }, d.data())));
+        } catch(e){}
+        results.push({ g, style, size:'infinite', entries });
+      }
     }
     return results;
   }
@@ -4574,7 +4619,8 @@ function renderOverviewData(cat, data, ovMode){
                     : (item.size === 'infinite') ? ' infinite' : '';
     const isInf = (item.size === 'infinite');
 
-    let html = '<div class="lb-ov-card">';
+    const isSharedCard = (cat === 'time' && (ovMode === 'solo_duel' || ovMode === 'inftime'));
+    let html = '<div class="lb-ov-card' + (isSharedCard ? ' shared-lb' : '') + '">';
     html += '<div class="lb-ov-card-title">' +
               (item.style === 'hex'
                 ? '<span class="sty hex">HEX GRID</span>'
@@ -4862,16 +4908,49 @@ function supportsZoom(){
   return zoomSupported;
 }
 
+let lbTipEl = null;
+function hideLbTip(){
+  if (lbTipEl){ lbTipEl.remove(); lbTipEl = null; }
+}
+function initLbTipHost(){
+  if (overlay._lbTipWired) return;
+  overlay._lbTipWired = true;
+  overlay.addEventListener('mouseover', e => {
+    const row = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!row) return;
+    hideLbTip();
+    lbTipEl = document.createElement('div');
+    lbTipEl.id = 'lbTip';
+    lbTipEl.innerHTML = row.getAttribute('data-tip');
+    document.body.appendChild(lbTipEl);
+    const r = row.getBoundingClientRect();
+    const tw = lbTipEl.offsetWidth;
+    const th = lbTipEl.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(10, Math.min(left, window.innerWidth - tw - 10));
+    let top = r.top - th - 8;
+    if (top < 8) top = r.bottom + 8;
+    lbTipEl.style.left = left + 'px';
+    lbTipEl.style.top = top + 'px';
+    requestAnimationFrame(() => { if (lbTipEl) lbTipEl.classList.add('on'); });
+  });
+  overlay.addEventListener('mouseout', e => {
+    if (e.target.closest && e.target.closest('[data-tip]')) hideLbTip();
+  });
+  overlay.addEventListener('scroll', hideLbTip, true);
+}
 function showOverlay(html){
   overlay.innerHTML = html;
   overlay.classList.remove('hidden');
   document.body.classList.add('menu-open');
   scheduleMenuFit();
+  initLbTipHost();
 }
 function hideOverlay(){
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
   document.body.classList.remove('menu-open');
+  hideLbTip();
 }
 
 overlay.addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) SFX.click(); }, true);
@@ -8582,7 +8661,7 @@ function menuHTML(err){
           '<button class="ghost" id="btnHotkeys">⌨ HOTKEYS</button>' +
         '</div>' +
       '</div>' +
-      '<aside class="menu-lb">' + renderLeaderboardHTML() + '</aside>' +
+      '<aside class="menu-lb' + (currentLbIsShared() ? ' shared' : '') + '">' + renderLeaderboardHTML() + '</aside>' +
     '</div>' +
     '<div class="err" id="menuErr">' + (err || '') + '</div>' +
   '</div>';
@@ -10350,18 +10429,7 @@ function updateHUD(now){
           ).toFixed(1) + '%';
         }
       } else {
-      if (isInf && mode === 'duel'){
-        const target = INFINITE_DUEL_TARGET_TILES;
 
-        if (els.bar){
-          els.bar.style.width = clamp(
-            (bs.safeRevealed || 0) / target * 100,
-            0,
-            100
-          ).toFixed(1) + '%';
-        }
-
-      } else {
         if (els.bar && !isInf){
           els.bar.style.width = (bs.safeRevealed / Math.max(1, G.board.safeCount) * 100).toFixed(1) + '%';
         }
@@ -10419,28 +10487,6 @@ function updateHUD(now){
         setText(els.oppStun.querySelector('b'), (rem / 1000).toFixed(1));
       } else {
         els.oppStun.classList.remove('on');
-      }
-    }
-  }
-  }
-  if (G.panelThem && G.panelThem._els && G.theirBoard){
-    const layout = (G.config.mode === 'duel') ? (G.theirBoardLayout || G.board) : G.board;
-    const te = G.panelThem._els;
-    setText(te.mines, Math.max(0, (layout ? layout.mineCount : 0) - G.theirBoard.flagCount));
-    setText(te.time, formatClock(elapsed));
-    setText(te.hits, G.them ? G.them.hits : 0);
-    setText(te.revealed, theirRevealedCount());
-    if (te.bar && layout) {
-      te.bar.style.width = (G.theirBoard.safeRevealed / Math.max(1, layout.safeCount) * 100).toFixed(1) + '%';
-    }
-    if (te.stun){
-      const rem = G.them ? (G.them.stunUntil - now) : 0;
-      if (rem > 0 && G.state === 'playing'){
-        te.stun.classList.add('on');
-        setStunFace(te.stun, G.them ? G.them.stunReason : 'bomb');
-        setText(te.stun.querySelector('[data-timer]'), (rem / 1000).toFixed(1));
-      } else {
-        te.stun.classList.remove('on');
       }
     }
   }

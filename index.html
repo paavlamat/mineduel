@@ -4427,10 +4427,9 @@ function renderLeaderboardHTML(){
     '<div class="lb-head">' +
       '<span class="lb-title">🏆 LEADERBOARD</span>' +
     '</div>' +
-    '<div class="lb-config-name' + cfgNameCls + '">' + cfgName + '</div>' +
+    '<div class="lb-cats">' + catsHtml + '</div>' +
     infHint +
     sharedNote +
-    '<div class="lb-cats">' + catsHtml + '</div>' +
     '<div class="lb-list">' + renderLeaderboardRows(mode, cat) + '</div>'
   );
 }

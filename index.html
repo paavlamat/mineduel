@@ -4417,9 +4417,9 @@ function renderLeaderboardHTML(){
       const other = insta ? 'Gamemode' : 'Standard';
       sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🔗 shared with ' + other + ' rules</div>';
     } else if (mode === 'duel'){
-      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🔗 shared with Solo equivalent</div>';
+      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🔗 shared with Solo ' + escapeHtml(sizeName) + '</div>';
     } else if (mode === 'solo'){
-      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🔗 shared with Duel equivalent</div>';
+      sharedNote = '<div class="lb-config-name" style="border:none;background:none;padding:0;color:#ffd166">🔗 shared with Duel ' + escapeHtml(sizeName) + '</div>';
     }
   }
   return (

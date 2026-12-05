@@ -1591,18 +1591,15 @@ const INFINITE_ROWS_SQ = 200;
 const INFINITE_ROWS_HEX = 180;
 
 const PEER_OPTS = {
-  debug: 0,
+  debug: 1,
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:stun3.l.google.com:19302' },
       { urls: 'stun:global.stun.twilio.com:3478' },
-      { urls: 'turn:eu-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
-      { urls: 'turn:us-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
-      { urls: 'stun:eu-0.turn.peerjs.com:3478' },
-      { urls: 'stun:us-0.turn.peerjs.com:3478' }
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ],
     sdpSemantics: 'unified-plan',
     iceCandidatePoolSize: 10
@@ -9053,6 +9050,10 @@ function hostGame(){
   try { peer = new Peer(PREFIX + code, PEER_OPTS); }
   catch(e){ renderMenu('Could not start peer connection.'); return; }
   G.peer = peer;
+  peer.on('disconnected', () => {
+    console.warn('[net] host signaling disconnected — reconnecting');
+    try { peer.reconnect(); } catch (e) {}
+  });
   let started = false;
   peer.on('open', () => {
     if (G.peer !== peer) return;
@@ -9200,30 +9201,17 @@ async function handleLinkCode(code, data){
 }
 
 function joinRoomPeerJS(code) {
-  let peer;
-  try { peer = new Peer(PEER_OPTS); }
-  catch (e) {
-    renderMenu('Could not start peer connection.');
-    return;
-  }
-
-  G.peer = peer;
-
   let settled = false;
   let roomConn = null;
   let failTimer = 0;
-  let retryTimer = 0;
+  let serveTimer = 0;
   let hostReady = false;
+  let peer = null;
+  let attempts = 0;
 
   const stopTimers = () => {
-    if (failTimer) {
-      clearTimeout(failTimer);
-      failTimer = 0;
-    }
-    if (retryTimer) {
-      clearTimeout(retryTimer);
-      retryTimer = 0;
-    }
+    if (failTimer){ clearTimeout(failTimer); failTimer = 0; }
+    if (serveTimer){ clearTimeout(serveTimer); serveTimer = 0; }
   };
 
   const stillSearching = () =>
@@ -9236,9 +9224,9 @@ function joinRoomPeerJS(code) {
     if (!stillSearching()) return;
     settled = true;
     stopTimers();
-
     try { if (roomConn) roomConn.close(); } catch (e) {}
-    if (G.peer === peer) cleanupNet();
+    if (peer){ try { peer.destroy(); } catch (e){} }
+    if (G.peer === peer) G.peer = null;
 
     showOverlay(waitHTML(
       '❌',
@@ -9248,26 +9236,35 @@ function joinRoomPeerJS(code) {
     wireCancel();
   };
 
-  failTimer = setTimeout(() => {
-    if (joinSearchCancelled) return;
-    finishFail('No room matched that code.');
-  }, 35000);
+  const teardownPeer = () => {
+    if (roomConn){ try { roomConn.close(); } catch (e) {} roomConn = null; }
+    if (peer){ try { peer.destroy(); } catch (e){} if (G.peer === peer) G.peer = null; peer = null; }
+  };
+
+  const scheduleRetry = () => {
+    if (settled || joinSearchCancelled || hostReady) return;
+    attempts++;
+
+    if (attempts % 4 === 0){
+      startPeer();
+    } else {
+      serveTimer = setTimeout(tryConnect, 1500);
+    }
+  };
 
   const tryConnect = () => {
-    if (settled || joinSearchCancelled || !peer.open) return;
-
-    if (roomConn) { try { roomConn.close(); } catch (e) {} roomConn = null; }
-
-    try {
-      roomConn = peer.connect(PREFIX + code, { reliable: true });
-    } catch (e) {
-      roomConn = null;
-    }
-
-    if (!roomConn) {
-      retryTimer = setTimeout(tryConnect, 1500);
+    if (settled || joinSearchCancelled || hostReady) return;
+    if (!peer || !peer.open){
+      startPeer();
       return;
     }
+
+    if (roomConn){ try { roomConn.close(); } catch (e) {} roomConn = null; }
+
+    try { roomConn = peer.connect(PREFIX + code, { reliable: true }); }
+    catch (e) { roomConn = null; }
+
+    if (!roomConn){ scheduleRetry(); return; }
 
     roomConn.on('data', data => {
       if (!data || data.t !== 'hostReady' || hostReady) return;
@@ -9292,51 +9289,52 @@ function joinRoomPeerJS(code) {
     });
 
     roomConn.on('open', () => {
+      stopTimers();
       try { roomConn.send({ t: 'guestReady' }); } catch (e) {}
     });
 
-    roomConn.on('error', () => {
-      if (!joinSearchCancelled && !hostReady) finishFail('No room matched that code.');
-    });
-
+    roomConn.on('error', () => { scheduleRetry(); });
     roomConn.on('close', () => {
-      if (!settled && !joinSearchCancelled && !hostReady) {
-        finishFail('No room matched that code.');
+      roomConn = null;
+      scheduleRetry();
+    });
+  };
+
+  const startPeer = () => {
+    if (settled || joinSearchCancelled || hostReady) return;
+    teardownPeer();
+    try { peer = new Peer(PEER_OPTS); }
+    catch (e) { finishFail('Could not start peer connection.'); return; }
+    G.peer = peer;
+
+    peer.on('open', () => {
+      if (G.peer === peer) { attempts = 0; tryConnect(); }
+    });
+    peer.on('disconnected', () => {
+      if (G.peer === peer && !settled && !joinSearchCancelled){
+        try { peer.reconnect(); } catch (e) {}
+      }
+    });
+    peer.on('error', err => {
+      if (G.peer !== peer || joinSearchCancelled) return;
+      const t = err && err.type;
+      if (t === 'peer-unavailable') return;
+      if (settled) return;
+      serveTimer = setTimeout(startPeer, 2000);
+    });
+    peer.on('close', () => {
+      if (G.peer === peer && !settled && !joinSearchCancelled){
+        serveTimer = setTimeout(startPeer, 2000);
       }
     });
   };
 
-  peer.on('open', () => {
-    if (G.peer !== peer || settled || joinSearchCancelled) return;
-    tryConnect();
-  });
+  failTimer = setTimeout(() => {
+    if (joinSearchCancelled) return;
+    finishFail('Could not reach the host. Check: host tab still open, same code, and that both devices have internet access.');
+  }, 45000);
 
-  peer.on('error', err => {
-    if (G.peer !== peer || joinSearchCancelled) return;
-
-    const t = err && err.type;
-
-    if (t === 'peer-unavailable') {
-      if (!settled && !hostReady) {
-        retryTimer = setTimeout(tryConnect, 1500);
-      }
-      return;
-    }
-
-    if (settled) return;
-
-    if (
-      t === 'network' ||
-      t === 'server-error' ||
-      t === 'socket-error' ||
-      t === 'socket-closed'
-    ) {
-      settled = true;
-      stopTimers();
-      cleanupNet();
-      renderMenu('Connection error: ' + t);
-    }
-  });
+  startPeer();
 }
 
 function startMatch(seed, role, seedGuest){

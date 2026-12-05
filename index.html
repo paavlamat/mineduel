@@ -2584,8 +2584,8 @@ function generateSolvableBoard(seed, style, cols, rows, mineCount,
     return r || { count: 0 };
   };
   const startedAt = Date.now();
-  const BUDGET_MS = territory ? 6000 : 3500;
-  const STEPS = [1.0, 0.98, 0.96, 0.94, 0.92, 0.90];
+  const BUDGET_MS = territory ? 1500 : 3500;
+  const STEPS = [1.0];
   const perStep = territory ? 150 : 300;
   const minMines = territory
     ? mineCount
@@ -2652,8 +2652,8 @@ function generateSolvableBoard(seed, style, cols, rows, mineCount,
     }
   } else {
     let found = false;
-    for (let round = 0; round < 12 && !found; round++){
-      for (let attempt = 0; attempt < 120; attempt++){
+    for (let round = 0; round < 2 && !found; round++){
+      for (let attempt = 0; attempt < 40; attempt++){
         const s = ((seed ^ 0xDEADBEEF) +
                    Math.imul(round * 1009 + attempt + 1, 0x9E3779B9)) >>> 0;
         const b2 = genBoardDeferred(s, style, cols, rows, mineCount, clickR, clickC, starts);
@@ -2816,6 +2816,30 @@ function territoryBoardIsFair(layout){
   }
 
   return true;
+}
+
+function refillTerritoryMines(board, target){
+  if (!board || !board.mines || board.mineCount >= target) return;
+  const { rows, cols } = board;
+  const forbidden = new Set();
+  const starts = territoryStarts(rows, cols);
+  const forbid = (r, c) => { if (r >= 0 && r < rows && c >= 0 && c < cols) forbidden.add(r + ',' + c); };
+  for (const s of starts){
+    if (board.adj[s.r][s.c] < 0 && board.mines.has(s.r + ',' + s.c)) return;
+    forbid(s.r, s.c);
+    for (const [nr, nc] of board.neighbors(s.r, s.c, rows, cols)) forbid(nr, nc);
+  }
+  let guard = target * 8;
+  while (board.mines.size < target && guard-- > 0){
+    const r = (Math.random() * rows) | 0;
+    const c = (Math.random() * cols) | 0;
+    const key = r + ',' + c;
+    if (board.mines.has(key) || forbidden.has(key)) continue;
+    board.mines.add(key);
+  }
+  recomputeAdjacency(board);
+  board.mineCount = board.mines.size;
+  board.safeCount = rows * cols - board.mineCount;
 }
 
 function territoryBoardFullySolvable(board){
@@ -3876,7 +3900,7 @@ async function recordWin(mode, style, size, insta, timeMs, countAsWin, partner, 
     lbCache.delete(lbKey('duel', style, size, false) + '_time');
     return;
   }
-  if (!useTeam || !infTiles){
+  if (!useTeam){
     try {
       const ref = db.collection('leaderboards').doc(key).collection('entries').doc(nameKey);
       const snap = await ref.get();
@@ -7547,7 +7571,7 @@ function removeFlagLeftClick(r, c){
 function localFlag(){
   if (!canAct()) return;
   G.cameraUnlocked = true;
-  if (!G.firstSafeDone){ SFX.denied(); return; }
+  if (!G.firstSafeDone && G.config.mode !== 'territory'){ SFX.denied(); return; }
   const r = G.me.cursor.r, c = G.me.cursor.c;
   const bs = G.myBoard;
   if (bs.revealed[r][c]) return;
@@ -9360,25 +9384,28 @@ function startMatch(seed, role, seedGuest){
       G.mySeed, G.config.style, d.cols, d.rows, d.mines,
       undefined, undefined, starts, opening, true, false
     ).board;
+    refillTerritoryMines(board, d.mines);
     let tries = 0;
-    let density = 1;
-    while (!territoryBoardFullySolvable(board) && tries < 24){
+    while (!territoryBoardFullySolvable(board) && tries < 4){
       tries++;
-      if (tries > 12) density = Math.max(0.5, density - 0.08);
       const s = (G.mySeed + Math.imul(tries + 1, 0x9E3779B9)) >>> 0;
       board = generateSolvableBoard(
-        s, G.config.style, d.cols, d.rows,
-        Math.max(4, Math.round(d.mines * density)),
+        s, G.config.style, d.cols, d.rows, d.mines,
         undefined, undefined, starts, opening, true, false
       ).board;
+      refillTerritoryMines(board, d.mines);
     }
     G.board = board;
     G.board.seed = board.seed >>> 0;
     G.boardSeed = board.seed >>> 0;
     G.boardPending = false;
     G.terrBoardReady = (role === 'host');
-    if (role === 'host'){
-      send({ t:'terr_board', mines: Array.from(G.board.mines) });
+    if (G.role !== 'none' && G.peer){
+      if (role === 'host'){
+        send({ t:'terr_board', mines: Array.from(G.board.mines) });
+      }
+    } else {
+      G.terrBoardReady = true;
     }
   } else if (isInf){
     const cr = d.rows >> 1, cc = d.cols >> 1;
@@ -10528,16 +10555,6 @@ window.addEventListener('orientationchange', () => {
   setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    if (G.state === 'playing' && !Number.isFinite(G.endTime)) {
-      G.endTime = performance.now();
-    }
-  } else if (G.state === 'playing' && Number.isFinite(G.endTime)) {
-    G.startTime += performance.now() - G.endTime;
-    G.endTime = null;
-  }
-});
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => {
   if (e.target && e.target.tagName === 'CANVAS') e.preventDefault();

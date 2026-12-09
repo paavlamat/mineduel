@@ -1567,6 +1567,16 @@
     <h1>MINE<span>DUEL</span></h1>
     <div class="head-right">
       <div id="statusbar"><span class="led"></span><span id="statusText">OFFLINE</span></div>
+      <button id="muteBtn" class="fs-btn ghost" title="Toggle sound" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24" id="muteIcon">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/>
+          <path id="muteWaves" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 7a7 7 0 0 1 0 10"/>
+          <g id="muteCross" style="display:none">
+            <line x1="16" y1="9.5" x2="21" y2="14.5"/>
+            <line x1="21" y1="9.5" x2="16" y2="14.5"/>
+          </g>
+        </svg>
+      </button>
       <button id="fsBtn" class="fs-btn ghost" title="Toggle fullscreen" aria-label="Toggle fullscreen">
         <svg viewBox="0 0 24 24" id="fsIcon">
           <polyline points="4,9 4,4 9,4"/>
@@ -1999,7 +2009,12 @@ function escapeHtml(s){
 }
 
 let actx = null;
+const SOUND_STORE = 'mineduel-muted-v1';
+let MUTED = false;
+try { MUTED = localStorage.getItem(SOUND_STORE) === '1'; } catch(e){}
+
 function beep(freq, dur, type, vol){
+  if (MUTED) return;
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
@@ -2669,7 +2684,7 @@ function solveBoardTerritory(board, starts, onlyPlayer){
 }
 
 function infiniteStartIsPlayable(board, startR, startC, R){
-  if (R === undefined) R = 10;
+  if (R === undefined) R = 12;
   const r0 = Math.max(0, startR - R);
   const r1 = Math.min(board.rows - 1, startR + R);
   const c0 = Math.max(0, startC - R);
@@ -2720,17 +2735,18 @@ function infiniteStartIsPlayable(board, startR, startC, R){
   nb.safeCount = nrows * ncols - nb.mineCount;
   const sr = startR - r0;
   const sc = startC - c0;
+  if (nb.adj[sr][sc] !== 0) return false;
   const res = solveBoard(nb, [[sr, sc]]);
   if (!res) return false;
-  return res.count >= Math.max(8, Math.floor(nb.safeCount * 0.4));
+  return res.count >= nb.safeCount;
 }
 
 function generateSolvableBoard(seed, style, cols, rows, mineCount,
                                clickR, clickC, starts, opening, territory, infinite){
   if (infinite){
-    const REGION_R    = 10;
-    const MAX_TRIES   = 30;
-    const MAX_TIME_MS = 800;
+    const REGION_R    = 12;
+    const MAX_TRIES   = 40;
+    const MAX_TIME_MS = 1500;
     const cx = (clickR !== undefined) ? clickR : (rows >> 1);
     const cy = (clickC !== undefined) ? clickC : (cols >> 1);
     const startedAt = Date.now();
@@ -2742,7 +2758,7 @@ function generateSolvableBoard(seed, style, cols, rows, mineCount,
       const b = genBoardDeferred(s, style, cols, rows, mineCount, clickR, clickC, starts);
       b.infinite = true;
       if (attempt === 0) firstB = b;
-      if (infiniteStartIsPlayable(b, cx, cy, REGION_R)){
+      if (b.adj[cx][cy] === 0 && infiniteStartIsPlayable(b, cx, cy, REGION_R)){
         return { board: b, seed: s, score: b.safeCount };
       }
     }
@@ -2804,23 +2820,21 @@ function generateSolvableBoard(seed, style, cols, rows, mineCount,
   if (!best){
     const s = (seed + 0xDEADBEEF) >>> 0;
     best = genBoardDeferred(s, style, cols, rows,
-                            Math.max(1, Math.floor(mineCount * 0.5)),
+                            mineCount,
                             clickR, clickC, starts);
     bestSeed = s;
   }
   if (!territory){
     const need = best.safeCount || (best.rows * best.cols - best.mineCount);
     if (bestScore < need){
-      let tryMines = Math.max(1, Math.floor(mineCount * 0.5));
       for (let attempt = 0; attempt < 120; attempt++){
         const s = ((seed ^ 0xDEADBEEF) + Math.imul(attempt + 1, 0x9E3779B9)) >>> 0;
-        const b2 = genBoardDeferred(s, style, cols, rows, tryMines, clickR, clickC, starts);
+        const b2 = genBoardDeferred(s, style, cols, rows, mineCount, clickR, clickC, starts);
         const r2 = solve(b2);
         if (r2.count >= b2.safeCount){
           best = b2; bestSeed = s; bestScore = r2.count; break;
         }
         if ((r2.count || 0) > bestScore){ best = b2; bestSeed = s; bestScore = r2.count; }
-        if (attempt % 10 === 9) tryMines = Math.max(1, Math.floor(tryMines * 0.85));
       }
     }
   } else {
@@ -3024,6 +3038,31 @@ function territoryBoardFullySolvable(board){
             s2.owner2 >= board.safeCount);
 }
 
+function topUpMinesToTarget(board, target){
+  if (!board || !board.mines || board.mineCount >= target) return;
+  const rows = board.rows, cols = board.cols;
+  const forbidden = new Set();
+  const forbidAround = (r, c) => {
+    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+    forbidden.add(r + ',' + c);
+    for (const nb of board.neighbors(r, c, rows, cols)) forbidden.add(nb[0] + ',' + nb[1]);
+  };
+  for (const s of (board.starts || [])) forbidAround(s.r, s.c);
+  if (board.start) forbidAround(board.start.r, board.start.c);
+  if (G.boardOpening) forbidAround(G.boardOpening.r, G.boardOpening.c);
+  let guard = target * 10;
+  while (board.mines.size < target && guard-- > 0){
+    const r = (Math.random() * rows) | 0;
+    const c = (Math.random() * cols) | 0;
+    const key = r + ',' + c;
+    if (board.mines.has(key) || forbidden.has(key)) continue;
+    board.mines.add(key);
+  }
+  recomputeAdjacency(board);
+  board.mineCount = board.mines.size;
+  board.safeCount = rows * cols - board.mineCount;
+}
+
 function applyGeneratedBoard(res, clickR, clickC){
   const d = dimsFor(G.config);
   let layout = placeholderBoard(G.config.style, d.rows, d.cols);
@@ -3073,6 +3112,9 @@ function applyGeneratedBoard(res, clickR, clickC){
   G.boardPending = false;
   G.boardOpening = (clickR === undefined || clickC === undefined)
     ? null : { r: clickR, c: clickC };
+  if (G.config.mode !== 'territory' && !isInfiniteSize(G.config.size)){
+    topUpMinesToTarget(layout, d.mines);
+  }
 }
 
 let pregenTarget = null;
@@ -3716,6 +3758,30 @@ function computeHintForBoard(board, snap, owner, unlocked, excludeR, excludeC){
   if (board.rows * board.cols > 5000) return null;
   const hints = getHintMoves(board, snap);
   if (!hints) return null;
+  if (board._noEdgeHints){
+    const rows = board.rows, cols = board.cols;
+    const onEdge = (r, c) => r === 0 || c === 0 || r === rows - 1 || c === cols - 1;
+    const usesEdge = (h) => (h.supports || []).some(s => onEdge(s[0], s[1]));
+    hints.reveal = hints.reveal.filter(h => !usesEdge(h));
+    hints.flag   = hints.flag.filter(h => !usesEdge(h));
+    if (hints.wrong) hints.wrong = hints.wrong.filter(h => !usesEdge(h));
+    if (hints.supports && hints.supports.size){
+      const kept = new Set();
+      const collect = (h) => {
+        (h.supports || []).forEach(s => {
+          const r = +s[0], c = +s[1];
+          if (onEdge(r, c)) return;
+          kept.add(r + ',' + c);
+        });
+      };
+      hints.reveal.forEach(collect);
+      hints.flag.forEach(collect);
+      if (hints.wrong) hints.wrong.forEach(collect);
+      hints.supports = kept;
+    }
+    if (!hints.reveal.length && !hints.flag.length &&
+        (!hints.wrong || !hints.wrong.length)) return null;
+  }
   if (snap && snap.owner && owner){
     const filter = function(h){
       if (unlocked) return true;
@@ -5032,9 +5098,15 @@ const G = {
   duelShowOpponent: false,
   duelStunViewActive: false,
   firstSafeDone: false,
+  firstSafeBroadcastDone: false,
   seedPayload: null,
   seedAcked: false,
-  seedRetryTimer: null
+  seedRetryTimer: null,
+  confirmSent: false,
+  confirmGot: false,
+  confirmTimer: null,
+  confirmPoll: null,
+  cdTimers: []
 };
 
 let rememberedInsta = false;
@@ -5212,6 +5284,28 @@ function exitFs(){
   if (p && p.catch) p.catch(()=>{});
 }
 fsBtn.addEventListener('click', () => { if (isFullscreen()) exitFs(); else enterFs(); });
+
+const muteBtn  = document.getElementById('muteBtn');
+const muteIcon = document.getElementById('muteIcon');
+function refreshMuteIcon(){
+  const waves = document.getElementById('muteWaves');
+  const cross = document.getElementById('muteCross');
+  if (!waves || !cross) return;
+  waves.style.display = MUTED ? 'none' : '';
+  cross.style.display = MUTED ? '' : 'none';
+  muteBtn.title = MUTED ? 'Unmute sound' : 'Mute sound';
+  muteBtn.setAttribute('aria-label', muteBtn.title);
+}
+muteBtn.addEventListener('click', () => {
+  const wasMuted = MUTED;
+  MUTED = !MUTED;
+  try { localStorage.setItem(SOUND_STORE, MUTED ? '1' : '0'); } catch(e){}
+  refreshMuteIcon();
+  if (wasMuted){
+    beep(880, 0.08, 'triangle', 0.045);
+  }
+});
+refreshMuteIcon();
 document.addEventListener('fullscreenchange', refreshFsIcon);
 document.addEventListener('webkitfullscreenchange', refreshFsIcon);
 refreshFsIcon();
@@ -7312,12 +7406,14 @@ function findSafeSwapTargetExcluding(board, boardState, r, c, excludeSet){
 
 function ensureFirstDigSafe(board, boardState, playerState, r, c, syncNetwork){
   if (G.config.mode === 'territory') return false;
-  if (!playerState || playerState.digged) return false;
   if (G.config.mode === 'coop'){
     if (G.firstSafeDone) return false;
-    G.firstSafeDone = true;
+    if (G.me && G.me !== playerState && G.me.digged) return false;
+    if (G.them && G.them !== playerState && G.them.digged) return false;
   }
+  if (!playerState || playerState.digged) return false;
   playerState.digged = true;
+  G.firstSafeDone = true;
   const cleared = [];
   if (board.mines.has(r + ',' + c)) cleared.push([r, c]);
   for (const [nr, nc] of board.neighbors(r, c, board.rows, board.cols)){
@@ -7441,10 +7537,9 @@ function doLocalDig(r, c){
   const insta = !!G.config.insta;
   const isInf = isInfiniteSize(G.config.size);
   G.cameraUnlocked = true;
-  G.firstSafeDone = true;
   if (G.myBoard && G.myBoard.flagged[r][c]) return;
   if (mode === 'coop' || mode === 'territory'){
-    if (G.role === 'host') hostApplyDig(r, c, G.myOwner);
+    if (G.role === 'host'){ hostApplyDig(r, c, G.myOwner); G.firstSafeDone = true; }
     else {
       G.pendingPreSnap = snapshotBoardState(G.myBoard);
       send({ t:'dig', r, c });
@@ -7746,8 +7841,8 @@ function removeFlagLeftClick(r, c){
 
 function localFlag(){
   if (!canAct()) return;
-  G.cameraUnlocked = true;
   if (!G.firstSafeDone && G.config.mode !== 'territory'){ SFX.denied(); return; }
+  G.cameraUnlocked = true;
   const r = G.me.cursor.r, c = G.me.cursor.c;
   const bs = G.myBoard;
   if (bs.revealed[r][c]) return;
@@ -7951,12 +8046,16 @@ function showUnlockPopup(byOwner){
 function hostApplyDig(r, c, owner){
   if (G.state !== 'playing') return;
   G.cameraUnlocked = true;
-  G.firstSafeDone = true;
   const bs = G.myBoard;
   const isMyDig = (owner === G.myOwner);
   const who = isMyDig ? G.me : G.them;
   if (bs.flagged[r][c]) return;
   if (G.config.mode !== 'territory' && who && ensureFirstDigSafe(G.board, bs, who, r, c, true)){}
+  G.firstSafeDone = true;
+  if (G.config.mode === 'coop' && who && !G.firstSafeBroadcastDone){
+    G.firstSafeBroadcastDone = true;
+    send({ t:'safeDone' });
+  }
   const preSnap = snapshotBoardState(bs);
   const res = applyReveal(bs, G.board, r, c, owner);
   if (!res) return;
@@ -8190,6 +8289,7 @@ function handleMessage(msg){
   if (!msg || typeof msg !== 'object') return;
   switch (msg.t){
     case 'ping': break;
+    case 'safeDone': G.firstSafeDone = true; break;
     case 'bye': onConnClosed(); break;
     case 'name': {
       G.theirName = String(msg.name || '').slice(0, 32);
@@ -8210,6 +8310,12 @@ function handleMessage(msg){
       const seedGuest = (msg.seedGuest >>> 0) || newSeed();
       if (G.config.mode === 'duel') startMatch(seedGuest, 'guest', seedHost);
       else startMatch(seedHost, 'guest', seedHost);
+      break;
+    }
+    case 'confirm': {
+      if (G.state !== 'countdown') break;
+      G.confirmGot = true;
+      if (!G.confirmSent) sendConfirm();
       break;
     }
     case 'rematch': {
@@ -8548,6 +8654,8 @@ function applyDelta(msg){
 function cleanupNet(){
   stopHeartbeat();
   if (G.seedRetryTimer){ clearInterval(G.seedRetryTimer); G.seedRetryTimer = null; }
+  cancelCountdown();
+  G.confirmSent = false; G.confirmGot = false;
   G.seedPayload = null;
   G.seedAcked = false;
   G.reconnecting = false;
@@ -9180,6 +9288,7 @@ function idleOverlay(){
   G.cameraUnlocked = false;
   G.duelShowOpponent = false;
   G.firstSafeDone = false;
+  G.firstSafeBroadcastDone = false;
   lastUnlockCheck = 0;
   lastGrowthCheck = 0;
   clearHeldKeys();
@@ -9558,6 +9667,8 @@ function startMatch(seed, role, seedGuest){
   G.theirOpening = null;
   G.rematchMe = false; G.rematchThem = false; G.rematchLock = false;
   G.seedAcked = false; G.seedPayload = null;
+  G.confirmSent = false; G.confirmGot = false;
+  G.confirmTimer = null; G.confirmPoll = null; G.cdTimers = [];
   if (G.seedRetryTimer){ clearInterval(G.seedRetryTimer); G.seedRetryTimer = null; }
   G.lossHintMe = null;
   G.lossHintThem = null;
@@ -9566,6 +9677,7 @@ function startMatch(seed, role, seedGuest){
   G.firstSafeDone = false;
   G.cameraUnlocked = (G.config.mode === 'territory');
   G.duelShowOpponent = false;
+  G.firstSafeBroadcastDone = false;
   lastUnlockCheck = 0;
   lastGrowthCheck = 0;
   clearHeldKeys();
@@ -9656,7 +9768,7 @@ function startMatch(seed, role, seedGuest){
   hideOverlay();
   G.state = 'countdown';
   if (G.boardPending) setTimeout(kickPregen, 40);
-  countdown(() => {
+  beginCountdown(() => {
     G.state = 'playing';
     G.startTime = performance.now();
     lastCursorSent = 0;
@@ -9771,6 +9883,44 @@ function revealTerritoryStart(){
   applyReveal(G.myBoard, G.board, theirS.r, theirS.c, G.theirOwner);
 }
 
+function cancelCountdown(){
+  if (G.cdTimers){
+    for (const id of G.cdTimers) clearTimeout(id);
+    G.cdTimers = [];
+  }
+  if (G.confirmTimer){ clearTimeout(G.confirmTimer); G.confirmTimer = null; }
+  if (G.confirmPoll){ clearInterval(G.confirmPoll); G.confirmPoll = null; }
+}
+
+function sendConfirm(){
+  G.confirmSent = true;
+  send({ t:'confirm' });
+}
+
+function beginCountdown(done){
+  if (G.role === 'solo' || !G.conn || !G.conn.open){
+    countdown(done);
+    return;
+  }
+  sendConfirm();
+  G.confirmTimer = setTimeout(() => {
+    if (G.confirmSent && G.confirmGot) return;
+    console.warn('[net] pre-countdown confirm missing — aborting match');
+    endGame('disconnect', '🔌', 'OPPONENT DISCONNECTED',
+            'Your opponent left before the match started.', 0);
+  }, 8000);
+  G.confirmPoll = setInterval(() => {
+    if (G.confirmSent && G.confirmGot){
+      clearInterval(G.confirmPoll); G.confirmPoll = null;
+      if (G.confirmTimer){ clearTimeout(G.confirmTimer); G.confirmTimer = null; }
+      if (G.state !== 'countdown') return;
+      countdown(done);
+    } else {
+      send({ t:'confirm' });
+    }
+  }, 700);
+}
+
 function countdown(done){
   const cfg = G.config;
   const modeName  = (MODES[cfg.mode]  || {}).name || cfg.mode;
@@ -9798,7 +9948,9 @@ function countdown(done){
       rulesBoxHtml +
     '</div>';
   let n = 5;
+  G.cdTimers = [];
   const step = () => {
+    if (G.state !== 'countdown') return;
     if (n > 0){
       showOverlay(
         '<div class="ovbox cd-box">' +
@@ -9809,7 +9961,7 @@ function countdown(done){
       );
       SFX.countdown(n);
       n--;
-      setTimeout(step, 1000);
+      G.cdTimers.push(setTimeout(step, 1000));
     } else {
       showOverlay(
         '<div class="ovbox cd-box">' +
@@ -9819,7 +9971,7 @@ function countdown(done){
         '</div>'
       );
       SFX.go();
-      setTimeout(() => { hideOverlay(); done(); }, 550);
+      G.cdTimers.push(setTimeout(() => { hideOverlay(); done(); }, 550));
     }
   };
   step();
@@ -9982,9 +10134,11 @@ function clipInfiniteRegion(board, state, r0, r1, c0, c1){
 }
 
 function clipInfiniteReview(board, state, centerR, centerC, radius){
-  return clipInfiniteRegion(board, state,
+  const clip = clipInfiniteRegion(board, state,
     centerR - radius, centerR + radius,
     centerC - radius, centerC + radius);
+  clip.board._noEdgeHints = true;
+  return clip;
 }
 
 function revealedBoundsOf(state){
@@ -10494,8 +10648,7 @@ function refreshEndUI(){
 }
 
 function endGame(result, icon, title, sub, elapsed, cards, opts){
-  if (G.state === 'over') return;
-  if (soloInfiniteSaveEligible()) deleteSoloInfiniteSave();
+  cancelCountdown();
   if (!Number.isFinite(G.endTime)) G.endTime = performance.now();
   G.state = 'over';
   if (G.me) G.me.done = true;
@@ -10893,9 +11046,6 @@ window.addEventListener('pointerdown', function unlock(){
   window.removeEventListener('pointerdown', unlock);
 }, { once:true });
 window.addEventListener('beforeunload', e => {
-  if (G.conn && G.conn.open && G.state !== 'lobby'){
-    try { G.conn.send({ t:'bye' }); } catch(err){}
-  }
   if (G.state === 'playing' || G.state === 'countdown'){
     e.preventDefault();
     e.returnValue = '';

@@ -9865,9 +9865,12 @@ function buildControls(){
 
 async function onLeaveClick(){
   if (G.state === 'playing' || G.state === 'countdown'){
+    const isTeamMode = (G.config.mode === 'coop' || G.config.mode === 'territory');
     const ok = await confirmDialog({
       title: 'LEAVE MATCH?',
-      message: 'Your current match will be abandoned and your opponent will be disconnected.',
+      message: isTeamMode
+        ? 'Your current match will be abandoned, your teammate/opponent will be disconnected, and your progress will be lost.'
+        : 'Your current match will be abandoned and your progress will be lost.',
       ok: 'LEAVE', cancel: 'STAY'
     });
     if (!ok) return;

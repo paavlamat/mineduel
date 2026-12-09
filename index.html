@@ -414,6 +414,21 @@
   }
   button.ghost{background:transparent;border-color:rgba(255,255,255,.14)}
   button.ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.3)}
+  button.load-disabled{
+    opacity:.45;
+    filter:grayscale(1);
+    cursor:not-allowed;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border-color:rgba(255,255,255,.16);
+    color:#8b9ab4;
+    transform:none;
+  }
+  button.load-disabled:hover{
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border-color:rgba(255,255,255,.16);
+    color:#8b9ab4;
+    transform:none;
+  }
   button.primary{
     background:linear-gradient(180deg,#22d3ee,#0e7490);
     border-color:#22d3ee;color:#fff;
@@ -427,6 +442,37 @@
   button.danger:hover{
     background:linear-gradient(180deg,rgba(255,61,129,.35),rgba(255,61,129,.15));
     border-color:#ff3d81;color:#fff;
+  }
+  button.save-load{
+    background:linear-gradient(180deg,#34d399,#0f766e);
+    border-color:#34d399;color:#fff;
+  }
+  button.save-load:hover{
+    background:linear-gradient(180deg,#5dff9e,#0f766e);
+    border-color:#5dff9e;
+  }
+  button.save-load.load-disabled{
+    opacity:.45;
+    filter:grayscale(1);
+    cursor:not-allowed;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border-color:rgba(255,255,255,.16);
+    color:#8b9ab4;
+    transform:none;
+  }
+  button.save-load.load-disabled:hover{
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border-color:rgba(255,255,255,.16);
+    color:#8b9ab4;
+    transform:none;
+  }
+  button.save-game{
+    background:linear-gradient(180deg,rgba(34,211,238,.24),rgba(34,211,238,.10));
+    border-color:rgba(34,211,238,.5);color:#bdeeff;
+  }
+  button.save-game:hover{
+    background:linear-gradient(180deg,rgba(34,211,238,.35),rgba(34,211,238,.15));
+    border-color:#22d3ee;color:#fff;
   }
 
   .overlay{
@@ -1701,6 +1747,133 @@ function saveSettings(){
   try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(SETTINGS)); } catch(e){}
 }
 loadSettings();
+
+const SOLO_INF_SAVE_KEY = 'mineduel-solo-inf-save-v1';
+
+function soloInfiniteSaveEligible(){
+  return G.config.mode === 'solo' && isInfiniteSize(G.config.size);
+}
+
+function hasSoloInfiniteSave(){
+  try { return !!localStorage.getItem(SOLO_INF_SAVE_KEY); } catch(e){ return false; }
+}
+
+function readSoloInfiniteSave(){
+  try {
+    const raw = localStorage.getItem(SOLO_INF_SAVE_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || obj.v !== 1) return null;
+    return obj;
+  } catch(e){ return null; }
+}
+
+function writeSoloInfiniteSave(obj){
+  try { localStorage.setItem(SOLO_INF_SAVE_KEY, JSON.stringify(obj)); return true; }
+  catch(e){ return false; }
+}
+
+function deleteSoloInfiniteSave(){
+  try { localStorage.removeItem(SOLO_INF_SAVE_KEY); } catch(e){}
+}
+
+function serializeBoardStateFull(bs){
+  if (!bs) return null;
+  const rows = bs.rows, cols = bs.cols;
+  const pack = (grid) => {
+    const out = new Array(rows);
+    for (let r = 0; r < rows; r++) out[r] = grid[r].slice();
+    return out;
+  };
+  return {
+    rows: rows, cols: cols,
+    revealed: pack(bs.revealed),
+    flagged:  pack(bs.flagged),
+    owner:    bs.owner ? pack(bs.owner) : null,
+    fakeFlag: bs.fakeFlag ? pack(bs.fakeFlag) : null,
+    revealAt: bs.revealAt ? pack(bs.revealAt) : null,
+    flagAt:   bs.flagAt ? pack(bs.flagAt) : null,
+    count: bs.count,
+    safeRevealed: bs.safeRevealed,
+    flagCount: bs.flagCount
+  };
+}
+
+function deserializeBoardStateFull(data){
+  if (!data) return null;
+  const rows = data.rows, cols = data.cols;
+  const bs = makeBoardState(rows, cols);
+  const unpack = (grid, target) => {
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) target[r][c] = grid[r][c];
+  };
+  unpack(data.revealed, bs.revealed);
+  unpack(data.flagged, bs.flagged);
+  if (data.owner && bs.owner) unpack(data.owner, bs.owner);
+  if (data.fakeFlag && bs.fakeFlag) unpack(data.fakeFlag, bs.fakeFlag);
+  bs.count = data.count || 0;
+  bs.safeRevealed = data.safeRevealed || 0;
+  bs.flagCount = data.flagCount || 0;
+
+  const settled = performance.now() - 1000;
+  if (data.revealAt){
+    unpack(data.revealAt, bs.revealAt);
+  }
+  if (data.flagAt){
+    unpack(data.flagAt, bs.flagAt);
+  }
+  for (let r = 0; r < rows; r++){
+    for (let c = 0; c < cols; c++){
+      if (bs.revealed[r][c]){
+        if (!bs.revealAt[r][c] || bs.revealAt[r][c] > settled) bs.revealAt[r][c] = settled;
+      }
+      if (bs.flagged[r][c]){
+        if (!bs.flagAt[r][c] || bs.flagAt[r][c] > settled) bs.flagAt[r][c] = settled;
+      }
+    }
+  }
+  return bs;
+}
+
+function buildSoloInfiniteSave(){
+  if (!G.board || !G.myBoard || !G.me) return null;
+  const now = performance.now();
+  const elapsed = Math.max(0, now - G.startTime);
+  return {
+    v: 1,
+    savedAt: Date.now(),
+    config: {
+      mode: G.config.mode,
+      style: G.config.style,
+      size: G.config.size,
+      insta: false
+    },
+    board: {
+      style: G.board.style,
+      rows: G.board.rows,
+      cols: G.board.cols,
+      seed: G.board.seed >>> 0,
+      mines: Array.from(G.board.mines)
+    },
+    myBoard: serializeBoardStateFull(G.myBoard),
+    cursor: { r: G.me.cursor.r, c: G.me.cursor.c },
+    hits: G.me.hits,
+    elapsedMs: elapsed,
+    myStartR: G.myStartR,
+    myStartC: G.myStartC,
+    boardSeed: G.boardSeed >>> 0,
+    boardOpening: G.boardOpening ? { r: G.boardOpening.r, c: G.boardOpening.c } : null
+  };
+}
+
+function doSoloInfiniteSave(){
+  if (!soloInfiniteSaveEligible()) return false;
+  if (G.state !== 'playing') return false;
+  const data = buildSoloInfiniteSave();
+  if (!data) return false;
+  deleteSoloInfiniteSave();
+  return writeSoloInfiniteSave(data);
+}
 
 const PRETTY = {
   ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→',
@@ -6884,6 +7057,7 @@ function activeViews(){
 }
 
 function updatePanFromKeys(dtMs){
+  if (G.state === 'countdown') return;
   const targets = activeViews();
   if (!targets.length) return;
   let dx = 0, dy = 0;
@@ -6902,6 +7076,7 @@ function updatePanFromKeys(dtMs){
 }
 
 function updateZoomFromKeys(dtMs){
+  if (G.state === 'countdown') return;
   if (!heldZoom.in && !heldZoom.out) return;
   const targets = activeViews();
   if (!targets.length) return;
@@ -7337,6 +7512,7 @@ function afterRevealFeedback(res){
 }
 function handleLoss(r, c, view, bs, board){
   if (G.lossPending) return;
+  if (soloInfiniteSaveEligible()) deleteSoloInfiniteSave();
   G.endTime = performance.now();
   G.lossPending = true; G.me.done = true;
   G.deathTile = { r, c };
@@ -8645,12 +8821,25 @@ function menuHTML(err){
       '</div>')
     : '';
   const solo = cfg.mode === 'solo';
+  const soloInf = solo && isInfiniteSize(cfg.size);
+  const canLoad = soloInf && hasSoloInfiniteSave();
+  const loadBtn = soloInf
+    ? ('<button id="btnLoadSave" class="save-load' + (canLoad ? '' : ' load-disabled') + '"' +
+        (canLoad ? '' : ' data-tip="No saved game found"') +
+        (canLoad ? '' : ' aria-disabled="true"') +
+        '>LOAD SAVE</button>')
+    : '';
   const actions =
     '<div class="ovbtns">' +
       (solo ? '<button class="primary" id="btnStart">START SOLO</button>' : '') +
       (solo ? '' : '<button class="primary" id="btnHost">CREATE MATCH</button>') +
       '<button id="btnJoin">JOIN MATCH</button>' +
+      loadBtn +
     '</div>' +
+    '<div class="joinrow hidden" id="joinRow">' +
+      '<input id="joinInput" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" inputmode="latin">' +
+      '<button class="primary" id="btnJoinGo">GO</button>' +
+    '</div>';
     '<div class="joinrow hidden" id="joinRow">' +
       '<input id="joinInput" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" inputmode="latin">' +
       '<button class="primary" id="btnJoinGo">GO</button>' +
@@ -8927,6 +9116,15 @@ function renderMenu(err){
   if (btnStart) btnStart.onclick = () => { menuError = ''; startMatch(newSeed(), 'solo'); };
   const btnHost = overlay.querySelector('#btnHost');
   if (btnHost) btnHost.onclick = () => { menuError = ''; hostGame(); };
+  const btnLoad = overlay.querySelector('#btnLoadSave');
+  if (btnLoad) btnLoad.onclick = () => {
+    if (btnLoad.classList.contains('load-disabled')){ SFX.denied(); return; }
+    const save = readSoloInfiniteSave();
+    if (!save){ SFX.denied(); menuError = 'Save file missing or corrupted.'; renderMenu(); return; }
+    deleteSoloInfiniteSave();
+    menuError = '';
+    loadSoloInfiniteSave(save);
+  };
   const btnJoin = overlay.querySelector('#btnJoin');
   const joinRow = overlay.querySelector('#joinRow');
   const input   = overlay.querySelector('#joinInput');
@@ -9340,6 +9538,9 @@ function joinRoomPeerJS(code) {
 }
 
 function startMatch(seed, role, seedGuest){
+  if (G.config.mode === 'solo' && isInfiniteSize(G.config.size)){
+    deleteSoloInfiniteSave();
+  }
   G.role = role;
   G.seed = seed >>> 0;
   G.mySeed = seed >>> 0;
@@ -9467,6 +9668,99 @@ function startMatch(seed, role, seedGuest){
   });
 }
 
+function loadSoloInfiniteSave(save){
+  if (!save || !save.board || !save.myBoard) return;
+
+  G.role = 'solo';
+  G.config = {
+    mode: 'solo',
+    style: save.config.style,
+    size: 'infinite',
+    insta: false
+  };
+  G.myOwner = 1;
+  G.theirOwner = 2;
+  G.them = null;
+  G.theirName = '';
+  G.theirNameKey = '';
+
+  G.lossPending = false; G.winSent = false; G.opponentGone = false;
+  G.endTime = null;
+  G.pendingDig = null;
+  G.reconnecting = false;
+  G.deathTile = null; G.theirDeathTile = null;
+  G.territoryUnlocked = false; G.reviewViews = [];
+  G.rematchMe = false; G.rematchThem = false; G.rematchLock = false;
+  G.seedAcked = false; G.seedPayload = null;
+  if (G.seedRetryTimer){ clearInterval(G.seedRetryTimer); G.seedRetryTimer = null; }
+  G.lossHintMe = null; G.lossHintThem = null;
+  G.pendingPreSnap = null;
+  G.viewAnim = null;
+  G.firstSafeDone = true;
+  G.cameraUnlocked = true;
+  G.duelShowOpponent = false;
+  lastUnlockCheck = 0; lastGrowthCheck = 0;
+  clearHeldKeys();
+  hotkeyCapture = null;
+  cancelPregen();
+  genInFlight = null;
+  const oldPop = document.querySelector('.terr-unlock');
+  if (oldPop) oldPop.remove();
+
+  const rows = save.board.rows;
+  const cols = save.board.cols;
+  const style = save.board.style;
+
+  const layout = placeholderBoard(style, rows, cols);
+  layout.infinite = true;
+  layout.seed = (save.board.seed >>> 0) || 0;
+  rebuildBoardFromMines(layout, save.board.mines || [], style);
+  layout.infinite = true;
+  G.board = layout;
+
+  G.myBoard = deserializeBoardStateFull(save.myBoard) || makeBoardState(rows, cols);
+  G.theirBoard = makeBoardState(rows, cols);
+  G.theirBoardLayout = G.board;
+
+  G.boardSeed = (save.boardSeed >>> 0) || layout.seed;
+  G.boardOpening = save.boardOpening ? { r: save.boardOpening.r, c: save.boardOpening.c } : null;
+  G.boardPending = false;
+  G.terrBoardReady = true;
+
+  G.myStartR = (typeof save.myStartR === 'number') ? save.myStartR : (rows >> 1);
+  G.myStartC = (typeof save.myStartC === 'number') ? save.myStartC : (cols >> 1);
+  G.theirStartR = G.myStartR;
+  G.theirStartC = G.myStartC;
+
+  G.me = makePlayerState({ r: G.myStartR, c: G.myStartC });
+  if (save.cursor) G.me.cursor = { r: save.cursor.r, c: save.cursor.c };
+  G.me.hits = save.hits || 0;
+  G.me.digged = true;
+
+  buildArena();
+  buildControls();
+  hideOverlay();
+  G.state = 'countdown';
+
+  const savedElapsed = Math.max(0, save.elapsedMs || 0);
+  G.pausedTimeMs = savedElapsed;
+
+  countdown(() => {
+    G.state = 'playing';
+    G.startTime = performance.now() - savedElapsed;
+    G.pausedTimeMs = null;
+    lastCursorSent = 0;
+    lastGrowthCheck = 0;
+    setStatus('SOLO', 'live');
+    SFX.go();
+    if (G.cameraUnlocked && G.viewMe && G.me){
+      const p = hexOrSqCenter(G.viewMe, G.me.cursor.r, G.me.cursor.c);
+      G.viewMe.centerOn(p.x, p.y);
+      G.viewMe.clampPan();
+    }
+  });
+}
+
 function revealTerritoryStart(){
   if (!G.board || !G.myBoard) return;
   const d = dimsFor(G.config);
@@ -9540,6 +9834,32 @@ function buildControls(){
   leave.textContent = 'LEAVE MATCH';
   leave.onclick = onLeaveClick;
   row.appendChild(leave);
+  if (soloInfiniteSaveEligible()){
+    const save = document.createElement('button');
+    save.className = 'save-game';
+    save.id = 'btnSaveGame';
+    save.textContent = 'SAVE GAME';
+    save.onclick = () => {
+      if (G.state !== 'playing') return;
+      leave.disabled = true;
+      const ok = doSoloInfiniteSave();
+      if (ok){
+        SFX.win();
+        save.textContent = 'SAVED ✓';
+        save.disabled = true;
+        setTimeout(() => { cleanupNet(); idleOverlay(); }, 700);
+      } else {
+        SFX.denied();
+        save.textContent = 'SAVE FAILED';
+        setTimeout(() => {
+          save.textContent = 'SAVE GAME';
+          save.disabled = false;
+          leave.disabled = false;
+        }, 1100);
+      }
+    };
+    row.appendChild(save);
+  }
   controls.appendChild(row);
 }
 
@@ -10172,6 +10492,7 @@ function refreshEndUI(){
 
 function endGame(result, icon, title, sub, elapsed, cards, opts){
   if (G.state === 'over') return;
+  if (soloInfiniteSaveEligible()) deleteSoloInfiniteSave();
   if (!Number.isFinite(G.endTime)) G.endTime = performance.now();
   G.state = 'over';
   if (G.me) G.me.done = true;
@@ -10359,9 +10680,11 @@ function updateHUD(now){
   const isInf = isInfiniteSize(G.config.size);
   const stoppedAt = Number.isFinite(G.endTime) ? G.endTime : now;
 
-  const elapsed = (G.state === 'playing' || G.state === 'over')
-    ? Math.max(0, stoppedAt - G.startTime)
-    : 0;
+  const elapsed = (G.state === 'countdown' && Number.isFinite(G.pausedTimeMs))
+    ? G.pausedTimeMs
+    : (G.state === 'playing' || G.state === 'over')
+      ? Math.max(0, stoppedAt - G.startTime)
+      : 0;
   const els = G.panelMe && G.panelMe._els;
   if (els){
     if (mode === 'territory'){

@@ -10506,8 +10506,7 @@ function showMapReview(){
       if (infHintsLimited){
         disabled = true;
         reason = 'Too many tiles revealed: ' + revealedTileCount + ' — ' +
-                 'the solution can\'t be shown on the full map. ' +
-                 'Switch back to the zoomed view or press FULL MAP again to turn it off.';
+                 'The solution can\'t be shown on the full map';
       } else {
         const hasFull = isDuel ? (fullHintsMe || fullHintsThem) : fullHintsMe;
         if (!hasFull){

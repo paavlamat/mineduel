@@ -2738,7 +2738,18 @@ function infiniteStartIsPlayable(board, startR, startC, R){
   if (nb.adj[sr][sc] !== 0) return false;
   const res = solveBoard(nb, [[sr, sc]]);
   if (!res) return false;
-  return res.count >= nb.safeCount;
+  const inner = R - 1;
+  const rr0 = Math.max(0, sr - inner);
+  const rr1 = Math.min(nrows - 1, sr + inner);
+  const cc0 = Math.max(0, sc - inner);
+  const cc1 = Math.min(ncols - 1, sc + inner);
+  for (let r = rr0; r <= rr1; r++){
+    for (let c = cc0; c <= cc1; c++){
+      if (nb.mines.has(r + ',' + c)) continue;
+      if (res.state[r * ncols + c] !== 1) return false;
+    }
+  }
+  return true;
 }
 
 function generateSolvableBoard(seed, style, cols, rows, mineCount,

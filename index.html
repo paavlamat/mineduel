@@ -9232,7 +9232,21 @@ function renderMenu(err){
     };
   });
   const btnStart = overlay.querySelector('#btnStart');
-  if (btnStart) btnStart.onclick = () => { menuError = ''; startMatch(newSeed(), 'solo'); };
+  if (btnStart) btnStart.onclick = async () => {
+    if (soloInfiniteSaveEligible() && hasSoloInfiniteSave()){
+      const ok = await confirmDialog({
+        title: 'OVERWRITE SAVE GAME?',
+        message:
+          'You have a saved game for this mode. ' +
+          'Starting a new game will <b style="color:#ff6b8a">permanently delete</b> your save and its progress.',
+        ok: 'START NEW GAME',
+        cancel: 'LOAD SAVE INSTEAD'
+      });
+      if (!ok) return;
+    }
+    menuError = '';
+    startMatch(newSeed(), 'solo');
+  };
   const btnHost = overlay.querySelector('#btnHost');
   if (btnHost) btnHost.onclick = () => { menuError = ''; hostGame(); };
   const btnLoad = overlay.querySelector('#btnLoadSave');
@@ -9240,7 +9254,6 @@ function renderMenu(err){
     if (btnLoad.classList.contains('load-disabled')){ SFX.denied(); return; }
     const save = readSoloInfiniteSave();
     if (!save){ SFX.denied(); menuError = 'Save file missing or corrupted.'; renderMenu(); return; }
-    deleteSoloInfiniteSave();
     menuError = '';
     loadSoloInfiniteSave(save);
   };
@@ -9862,6 +9875,7 @@ function loadSoloInfiniteSave(save){
 
   buildArena();
   buildControls();
+  deleteSoloInfiniteSave();
   hideOverlay();
   G.state = 'countdown';
 
